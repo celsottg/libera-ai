@@ -5386,7 +5386,7 @@
         "summary": "Verificar prontidão da API",
         "operationId": "consultarSaude",
         "security": [],
-        "description": "Rede privada. Uso interno da infraestrutura. Testar API e conexão ao banco, sem dados de negócio nem detalhes da rede. Indisponível responde 503. Executar uma consulta mínima de leitura com a credencial de execução. Nenhuma mutação, chamada ao Storage ou dado pessoal. O proxy público deve excluir exatamente essa rota e suas variantes normalizadas. Não incluir detalhes técnicos ou nomes de hosts. O teste local de prontidão não garante Auth e Storage disponíveis.",
+        "description": "Rede privada. Uso interno da infraestrutura. Testar API e conexão ao banco, sem dados de negócio nem detalhes da rede. Indisponível responde 503. Executar uma consulta mínima de leitura com a credencial de execução. Nenhuma mutação, chamada ao Storage ou dado pessoal. O proxy público deve excluir exatamente essa rota e suas variantes normalizadas. Não incluir detalhes técnicos ou nomes de hosts. O teste local de prontidão não garante Auth e Storage disponíveis. Teste temporário de divergência do cliente na T01.",
         "x-caso": "OP1",
         "x-acesso": "Rede privada",
         "x-teste": "O proxy público não encaminha esta rota. Testar sucesso e banco indisponível na rede privada.",
