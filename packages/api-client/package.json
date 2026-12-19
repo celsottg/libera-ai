@@ -1,0 +1,19 @@
+{
+  "name": "@libera-ai/api-client",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm typecheck && pnpm test:freshness",
+    "test:freshness": "node --test tests/freshness.test.mjs",
+    "generate": "node scripts/generate.mjs",
+    "check": "node scripts/generate.mjs --check"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0"
+  }
+}

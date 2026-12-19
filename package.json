@@ -1,0 +1,31 @@
+{
+  "name": "libera-ai",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": "^24.0.0"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @libera-ai/api dev",
+    "dev:web": "pnpm --filter @libera-ai/web dev",
+    "build": "pnpm -r build",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm test:boundaries && pnpm -r test",
+    "test:boundaries": "node --test tests/*-boundaries.test.mjs",
+    "test:coverage": "pnpm -r test:coverage",
+    "api-client:generate": "pnpm --filter @libera-ai/api-client generate",
+    "api-client:check": "pnpm --filter @libera-ai/api-client check"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.0.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0"
+  }
+}

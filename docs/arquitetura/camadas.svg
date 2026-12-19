@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 554" width="840" height="554" role="img" aria-labelledby="title desc">
+<title id="title">Libera Aí · Dependências internas da API</title>
+<desc id="desc">Diagrama de dependências no código. Solicitações define três portas de saída para ler o pedido, calcular a oferta e gravar a decisão. O controller e os gateways dependem de contratos da aplicação. O caso de uso depende do domínio. O NestJS injeta os adaptadores e clientes concretos.</desc>
+<style>
+svg{font-family:Arial,"Liberation Sans",sans-serif;--paper:#fff;--canvas:#f4f7fa;--ink:#142d43;--hint:#415c70;--rule:#adbfce;--wire:#486478;--web:#2054a1;--webbg:#eff5ff;--api:#086657;--apibg:#e9f8f3;--data:#644195;--databg:#f5f0fc}
+@media(prefers-color-scheme:dark){svg{ --paper:#171c23;--canvas:#202831;--ink:#f0f6fb;--hint:#c0cfdd;--rule:#586d83;--wire:#afc6db;--web:#9fcaff;--webbg:#172f48;--api:#86e0c9;--apibg:#173b36;--data:#d4b6ff;--databg:#302943}}
+text{fill:var(--ink);font-size:16px}.title{font-size:20px;font-weight:700}.label{font-size:14px;letter-spacing:1.25px;font-weight:700}.note{font-size:15px;fill:var(--hint)}.strong{font-size:16px;font-weight:700}.mono{font-family:monospace;font-size:15px}.web{fill:var(--web)}.api{fill:var(--api)}.data{fill:var(--data)}.wire{fill:none;stroke:var(--wire);stroke-width:2;marker-end:url(#tip)}.icon{stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+</style>
+<defs><marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="var(--wire)" d="M0 0L8 4L0 8Z"/></marker></defs>
+<rect width="840" height="554" rx="14" fill="var(--paper)"/>
+<text x="18" y="29" class="label api">API NESTJS   /   SOLICITAÇÕES</text>
+<text x="529" y="29" class="note">Caso de uso · Aprovar solicitação</text>
+<rect x="14" y="47" width="812" height="97" rx="10" fill="var(--canvas)" stroke="var(--rule)" stroke-width="1.5"/>
+<text x="34" y="71" class="label">MONTAGEM E INFRAESTRUTURA</text>
+<text x="34" y="99" class="mono">solicitacoes.module.ts</text>
+<text x="34" y="125" class="note">O módulo NestJS injeta os adaptadores.</text>
+<text x="470" y="99" class="mono">infra/</text>
+<text x="470" y="125" class="note">Prisma, clientes Supabase e relógio</text>
+<path class="wire" d="M205 144V183"/>
+<path class="wire" d="M633 144V183"/>
+<rect x="14" y="185" width="393" height="99" rx="10" fill="var(--webbg)" stroke="var(--web)" stroke-width="1.5"/>
+<rect x="433" y="185" width="393" height="99" rx="10" fill="var(--webbg)" stroke="var(--web)" stroke-width="1.5"/>
+<text x="34" y="210" class="label web">ADAPTADORES DE ENTRADA E SAÍDA</text>
+<text x="34" y="238" class="title">Controller e presenter</text>
+<text x="34" y="262" class="note">Traduzem HTTP e a resposta pública.</text>
+<text x="454" y="210" class="label web">ADAPTADORES DE INTEGRAÇÃO</text>
+<text x="454" y="238" class="title">Gateways e função de Crédito</text>
+<text x="454" y="262" class="note">Implementam as portas da aplicação.</text>
+<path class="wire" d="M205 284V324"/>
+<path class="wire" d="M633 284V324"/>
+<text x="219" y="310" class="note">usa</text>
+<text x="647" y="310" class="note">implementam</text>
+<rect x="14" y="326" width="812" height="100" rx="10" fill="var(--apibg)" stroke="var(--api)" stroke-width="1.5"/>
+<text x="34" y="351" class="label api">APLICAÇÃO   /   APPLICATION</text>
+<text x="34" y="379" class="title">AprovarSolicitacao</text>
+<text x="34" y="404" class="note">Confere o ator e coordena a decisão.</text>
+<text x="454" y="379" class="title">Três portas de saída</text>
+<text x="454" y="404" class="note">Ler o pedido, avaliar a oferta e gravar a decisão</text>
+<path class="wire" d="M205 426V458"/>
+<rect x="14" y="460" width="812" height="83" rx="10" fill="var(--databg)" stroke="var(--data)" stroke-width="1.5"/>
+<text x="34" y="485" class="label data">DOMÍNIO   /   DOMAIN</text>
+<text x="34" y="514" class="title">Solicitação e proposta</text>
+<text x="365" y="514" class="note">Estado, risco, pendências e transições válidas</text>
+</svg>

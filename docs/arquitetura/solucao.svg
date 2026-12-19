@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 684" width="840" height="684" role="img" aria-labelledby="title desc">
+<title id="title">Libera Aí · Arquitetura da solução</title>
+<desc id="desc">Cliente e analista usam React no navegador. O proxy HTTPS da VPS encaminha arquivos ao frontend e chamadas /api ao NestJS. Somente o backend acessa PostgreSQL e o gateway privado de Auth e Storage. As setas indicam o destino das chamadas.</desc>
+<style>
+svg{font-family:Arial,"Liberation Sans",sans-serif;--paper:#fff;--canvas:#f4f7fa;--ink:#142d43;--hint:#415c70;--rule:#adbfce;--wire:#486478;--web:#2054a1;--webbg:#eff5ff;--api:#086657;--apibg:#e9f8f3;--data:#644195;--databg:#f5f0fc}
+@media(prefers-color-scheme:dark){svg{ --paper:#171c23;--canvas:#202831;--ink:#f0f6fb;--hint:#c0cfdd;--rule:#586d83;--wire:#afc6db;--web:#9fcaff;--webbg:#172f48;--api:#86e0c9;--apibg:#173b36;--data:#d4b6ff;--databg:#302943}}
+text{fill:var(--ink);font-size:16px}.title{font-size:20px;font-weight:700}.label{font-size:14px;letter-spacing:1.25px;font-weight:700}.note{font-size:15px;fill:var(--hint)}.strong{font-size:16px;font-weight:700}.mono{font-family:monospace;font-size:15px}.web{fill:var(--web)}.api{fill:var(--api)}.data{fill:var(--data)}.wire{fill:none;stroke:var(--wire);stroke-width:2;marker-end:url(#tip)}.icon{stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+</style>
+<defs><marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="var(--wire)" d="M0 0L8 4L0 8Z"/></marker></defs>
+<rect width="840" height="684" rx="14" fill="var(--paper)"/>
+<rect x="146" y="10" width="548" height="70" rx="10" fill="var(--paper)" stroke="var(--rule)" stroke-width="1.5"/>
+<g class="icon" transform="translate(168 31)" color="var(--web)"><rect width="32" height="25" rx="3"/><path d="M0 7h32M5 3.5h1m4 0h1m4 0h1M9 13l-3 3 3 3m14-6 3 3-3 3m-6-7-3 8"/></g>
+<text x="217" y="38" class="title">Cliente ou analista no navegador</text>
+<text x="217" y="62" class="note">React · TypeScript · cliente HTTP gerado do OpenAPI</text>
+<rect x="10" y="111" width="820" height="562" rx="10" fill="var(--canvas)" stroke="var(--rule)" stroke-width="1.5"/>
+<text x="30" y="138" class="label">VPS HOSTINGER</text>
+<text x="666" y="138" class="note">Docker · Dokploy</text>
+<path class="wire" d="M420 80V147"/>
+<text x="434" y="103" class="strong">HTTPS · domínio único</text>
+<rect x="184" y="149" width="472" height="57" rx="10" fill="var(--paper)" stroke="var(--rule)" stroke-width="1.5"/>
+<text x="420" y="173" class="title" text-anchor="middle">Proxy reverso</text>
+<text x="420" y="194" class="note" text-anchor="middle">Encaminha pela rota solicitada</text>
+<path class="wire" d="M299 206V226H160V262"/>
+<path class="wire" d="M541 206V226H566V262"/>
+<text x="173" y="250" class="strong web">/   arquivos da web</text>
+<text x="578" y="250" class="strong api">/api   requisições HTTP</text>
+<rect x="30" y="264" width="260" height="138" rx="10" fill="var(--webbg)" stroke="var(--web)" stroke-width="1.5"/>
+<text x="47" y="289" class="label web">FRONTEND</text>
+<text x="47" y="316" class="title">libera-ai-front</text>
+<text x="47" y="342" class="">Serve HTML, CSS e JS</text>
+<text x="47" y="364" class="">gerados pelo Vite.</text>
+<text x="47" y="388" class="note">O React roda no navegador.</text>
+<rect x="311" y="264" width="499" height="138" rx="10" fill="var(--apibg)" stroke="var(--api)" stroke-width="1.5"/>
+<text x="330" y="289" class="label api">BACKEND</text>
+<text x="330" y="316" class="title">libera-ai-back</text>
+<text x="330" y="341" class="">Node.js · NestJS · monólito modular</text>
+<text x="330" y="364" class="strong api">Identidade   /   Crédito   /   Solicitações   /   Indicadores</text>
+<text x="330" y="388" class="note">Sessões, permissões, API, Swagger e agendador</text>
+<rect x="30" y="457" width="780" height="197" rx="11" fill="var(--databg)" stroke="var(--data)" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="47" y="485" class="title data">libera-ai-supabase</text>
+<text x="47" y="507" class="note">Rede Docker privada</text>
+<path class="wire" d="M416 402V429H333V522"/>
+<text x="347" y="485" class="strong data">SQL · Prisma</text>
+<path class="wire" d="M683 402V522"/>
+<text x="535" y="485" class="strong data">HTTP interno</text>
+<rect x="47" y="524" width="353" height="113" rx="10" fill="var(--paper)" stroke="var(--rule)" stroke-width="1.5"/>
+<g class="icon" transform="translate(65 543)" color="var(--data)"><ellipse cx="12" cy="4" rx="12" ry="4"/><path d="M0 4v18c0 5 24 5 24 0V4M0 13c0 5 24 5 24 0"/></g>
+<text x="103" y="562" class="title">PostgreSQL</text>
+<text x="65" y="591" class="">Perfis, sessões, pedidos e decisões</text>
+<text x="65" y="616" class="note">Histórico, intervalos e metadados</text>
+<rect x="422" y="524" width="370" height="113" rx="10" fill="var(--paper)" stroke="var(--rule)" stroke-width="1.5"/>
+<g class="icon" transform="translate(441 543)" color="var(--data)"><rect x="1" y="10" width="21" height="16" rx="3"/><path d="M5 10V7a6.5 6.5 0 0113 0v3M11.5 16v4"/></g>
+<text x="477" y="562" class="title">Gateway privado</text>
+<text x="440" y="591" class="">Auth · autenticação por e-mail e senha</text>
+<text x="440" y="616" class="note">Storage · arquivos e versões privadas</text>
+</svg>

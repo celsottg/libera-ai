@@ -1,0 +1,546 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -80 1100 2842" width="1100" height="2842" aria-label="Diagrama entidade-relacionamento do Libera Aí">
+<title>Libera Aí · DER completo</title><desc>19 tabelas e auth.users. As 38 relações chegam às linhas de chave estrangeira. Roxo indica vínculos oriundos de usuario, azul de solicitacao e verde das demais tabelas.</desc>
+<style>svg{font-family:Arial,"Liberation Sans",sans-serif;--paper:#ffffff;--ink:#142937;--sub:#395267;--border:#9db0c2;--row:#f1f5f9;--user:#784494;--userbg:#f7effd;--request:#1c56a7;--requestbg:#eaf3ff;--other:#076d5e;--otherbg:#e4f7f2;--grey:#455b71;--greybg:#edf2f6}
+ @media(prefers-color-scheme:dark){svg{--paper:#191d23;--ink:#f0f5fa;--sub:#c4d5e2;--border:#637486;--row:#222b35;--user:#d6acf3;--userbg:#382641;--request:#8ec1ff;--requestbg:#1b304d;--other:#75d6c3;--otherbg:#153932;--grey:#c4d7e4;--greybg:#273440}}
+ .wire{stroke:var(--tone);stroke-width:2.2;fill:none;stroke-linejoin:round}
+ .key,.field,.name{font-family:"Liberation Mono","Courier New",monospace}
+ .field{font-size:15px;fill:var(--ink)}.key{font-size:13px;fill:var(--tone);font-weight:bold}
+ .name{font-size:18px;fill:var(--tone);font-weight:bold}
+ .amount{font-size:14px;fill:var(--sub);font-weight:600}
+ .outline{stroke-width:1.5;stroke:var(--tone);fill:none}
+ .hit{stroke:transparent;stroke-width:13;fill:none}</style><defs><marker id="tip-user" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" viewBox="0 0 10 10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--user)"/></marker><marker id="tip-request" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" viewBox="0 0 10 10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--request)"/></marker><marker id="tip-other" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" viewBox="0 0 10 10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--other)"/></marker></defs>
+<rect y="-80" width="1100" height="2842" fill="var(--paper)"/><text x="16" y="-40" font-size="28" fill="var(--ink)" font-weight="700">Libera Aí · DER completo · Todos os campos</text><text x="16" y="-10" font-size="17" fill="var(--sub)">PostgreSQL · v0.40     /     19 tabelas da aplicação     /     38 vínculos     /     auth.users é externa</text><rect width="1100" height="2748" fill="var(--paper)"/><path class="wire" style="--tone:var(--user)" data-trunk="u" d="M410 333V351H354V2167"/><path class="wire" style="--tone:var(--request)" data-trunk="s" d="M693 441H726V2542"/><g data-edge="us" style="--tone:var(--user)"><title>usuario → solicitacao(cliente_id) · 0..N</title>
+  <path d="M354 466H385" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 466H385" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="466" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 466H385"/></g>
+<g data-edge="ur" style="--tone:var(--user)"><title>usuario → solicitacao(responsavel_id) · 0..N</title>
+  <path d="M354 491H385" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 491H385" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="491" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 491H385"/></g>
+<g data-edge="use" style="--tone:var(--user)"><title>usuario → sessao(usuario_id) · 0..N</title>
+  <path d="M354 466H324" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 466H324" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="466" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 466H324"/></g>
+<g data-edge="ure" style="--tone:var(--user)"><title>usuario → autorizacao_recuperacao(usuario_id) · 0..N</title>
+  <path d="M354 1041H324" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 1041H324" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="1041" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 1041H324"/></g>
+<g data-edge="ua" style="--tone:var(--user)"><title>usuario → atribuicao(autor_id) · 0..N</title>
+  <path d="M354 1066H385" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 1066H385" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="1066" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 1066H385"/></g>
+<g data-edge="ua1" style="--tone:var(--user)"><title>usuario → atribuicao(origem_id) · 0..N</title>
+  <path d="M354 1091H385" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 1091H385" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="1091" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 1091H385"/></g>
+<g data-edge="ua2" style="--tone:var(--user)"><title>usuario → atribuicao(destino_id) · 0..N</title>
+  <path d="M354 1116H385" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 1116H385" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="1116" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 1116H385"/></g>
+<g data-edge="up" style="--tone:var(--user)"><title>usuario → pendencia(analista_id) · 0..N</title>
+  <path d="M354 1391H385" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 1391H385" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="1391" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 1391H385"/></g>
+<g data-edge="uv" style="--tone:var(--user)"><title>usuario → versao_documento(titular_id) · 0..N</title>
+  <path d="M354 1767H385" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 1767H385" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="1767" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 1767H385"/></g>
+<g data-edge="ucr" style="--tone:var(--user)"><title>usuario → conferencia_renda(analista_id) · 0..N</title>
+  <path d="M354 2167H385" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 2167H385" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="2167" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 2167H385"/></g>
+<g data-edge="uac" style="--tone:var(--user)"><title>usuario → acesso_restrito(usuario_id) · 0..N</title>
+  <path d="M354 1391H324" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 1391H324" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="1391" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 1391H324"/></g>
+<g data-edge="sa" style="--tone:var(--request)"><title>solicitacao → atribuicao(solicitacao_id) · 0..N</title>
+  <path d="M726 1041H695" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M726 1041H695" marker-end="url(#tip-request)"/>
+  <circle class="branch" cx="726" cy="1041" r="3.6" fill="var(--tone)"/><path class="hit" d="M726 1041H695"/></g>
+<g data-edge="si" style="--tone:var(--request)"><title>solicitacao → intervalo_analise(solicitacao_id) · 0..N</title>
+  <path d="M726 1041H756" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M726 1041H756" marker-end="url(#tip-request)"/>
+  <circle class="branch" cx="726" cy="1041" r="3.6" fill="var(--tone)"/><path class="hit" d="M726 1041H756"/></g>
+<g data-edge="sc" style="--tone:var(--request)"><title>solicitacao → comentario(solicitacao_id) · 0..N</title>
+  <path d="M726 466H756" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M726 466H756" marker-end="url(#tip-request)"/>
+  <circle class="branch" cx="726" cy="466" r="3.6" fill="var(--tone)"/><path class="hit" d="M726 466H756"/></g>
+<g data-edge="sd" style="--tone:var(--request)"><title>solicitacao → documento(solicitacao_id) · 2..N</title>
+  <path d="M726 1366H756" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M726 1366H756" marker-end="url(#tip-request)"/>
+  <circle class="branch" cx="726" cy="1366" r="3.6" fill="var(--tone)"/><path class="hit" d="M726 1366H756"/></g>
+<g data-edge="sp" style="--tone:var(--request)"><title>solicitacao → pendencia(solicitacao_id) · 0..N</title>
+  <path d="M726 1366H695" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M726 1366H695" marker-end="url(#tip-request)"/>
+  <circle class="branch" cx="726" cy="1366" r="3.6" fill="var(--tone)"/><path class="hit" d="M726 1366H695"/></g>
+<g data-edge="sr" style="--tone:var(--request)"><title>solicitacao → conferencia_renda(solicitacao_id) · 0..N</title>
+  <path d="M726 2142H695" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M726 2142H695" marker-end="url(#tip-request)"/>
+  <circle class="branch" cx="726" cy="2142" r="3.6" fill="var(--tone)"/><path class="hit" d="M726 2142H695"/></g>
+<g data-edge="se" style="--tone:var(--request)"><title>solicitacao → evento_auditoria(solicitacao_id) · 1..N</title>
+  <path d="M726 2117H756" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M726 2117H756" marker-end="url(#tip-request)"/>
+  <circle class="branch" cx="726" cy="2117" r="3.6" fill="var(--tone)"/><path class="hit" d="M726 2117H756"/></g>
+<g data-edge="sde" style="--tone:var(--request)"><title>solicitacao → decisao(solicitacao_id) · 0..1</title>
+  <path d="M726 2542H695" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M726 2542H695" marker-end="url(#tip-request)"/>
+  <circle class="branch" cx="726" cy="2542" r="3.6" fill="var(--tone)"/><path class="hit" d="M726 2542H695"/></g>
+<g data-edge="uc" style="--tone:var(--user)"><title>usuario → comentario(autor_id) · 0..N</title>
+  <path d="M354 371H743V491H756" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 371H743V491H756" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="371" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 371H743V491H756"/></g>
+<g data-edge="ui" style="--tone:var(--user)"><title>usuario → intervalo_analise(analista_id) · 0..N</title>
+  <path d="M354 939H743V1066H756" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 939H743V1066H756" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="939" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 939H743V1066H756"/></g>
+<g data-edge="sac" style="--tone:var(--request)"><title>solicitacao → acesso_restrito(solicitacao_id) · 0..N</title>
+  <path d="M726 1262H336V1366H324" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M726 1262H336V1366H324" marker-end="url(#tip-request)"/>
+  <circle class="branch" cx="726" cy="1262" r="3.6" fill="var(--tone)"/><path class="hit" d="M726 1262H336V1366H324"/></g>
+<g data-edge="ue" style="--tone:var(--user)"><title>usuario → evento_auditoria(autor_id) · 0..N</title>
+  <path d="M354 2016H743V2142H756" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M354 2016H743V2142H756" marker-end="url(#tip-user)"/>
+  <circle class="branch" cx="354" cy="2016" r="3.6" fill="var(--tone)"/><path class="hit" d="M354 2016H743V2142H756"/></g>
+<g data-edge="au" style="--tone:var(--other)"><title>auth.users → usuario(auth_id) · 0..1</title>
+  <path d="M322 91H385" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M322 91H385" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M322 91H385"/></g>
+<g data-edge="ts" style="--tone:var(--other)"><title>modalidade_versao → solicitacao(modalidade_versao_id) · 0..N</title>
+  <path d="M758 66H709V516H695" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M758 66H709V516H695" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M758 66H709V516H695"/></g>
+<g data-edge="aac" style="--tone:var(--other)"><title>arquivo(solicitacao_id, id) → acesso_restrito(solicitacao_id, arquivo_id) · 0..N</title>
+  <path d="M290 1640V1619H336V1416H324" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M290 1640V1619H336V1416H324" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M290 1640V1619H336V1416H324"/></g>
+<g data-edge="dv" style="--tone:var(--other)"><title>documento(solicitacao_id, id) → versao_documento(solicitacao_id, documento_id) · 0..N</title>
+  <path d="M758 1341H709V1717H695" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M758 1341H709V1717H695" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M758 1341H709V1717H695"/></g>
+<g data-edge="di" style="--tone:var(--other)"><title>documento(solicitacao_id, id) → item_pendencia(solicitacao_id, documento_id) · 0..N</title>
+  <path d="M1064 1341H1081V1742H1066" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M1064 1341H1081V1742H1066" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M1064 1341H1081V1742H1066"/></g>
+<g data-edge="pi" style="--tone:var(--other)"><title>pendencia(solicitacao_id, id) → item_pendencia(solicitacao_id, pendencia_id) · 1..N</title>
+  <path d="M662 1483V1602H743V1717H756" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M662 1483V1602H743V1717H756" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M662 1483V1602H743V1717H756"/></g>
+<g data-edge="iv" style="--tone:var(--other)"><title>item_pendencia(solicitacao_id, documento_id, id) → versao_documento(solicitacao_id, documento_id, item_pendencia_id) · 0..1</title>
+  <path d="M758 1692H717V1742H695" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M758 1692H717V1742H695" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M758 1692H717V1742H695"/></g>
+<g data-edge="va" style="--tone:var(--other)"><title>versao_documento(solicitacao_id, id) → arquivo(solicitacao_id, versao_id) · 1..3</title>
+  <path d="M387 1692H336V1717H324" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M387 1692H336V1717H324" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M387 1692H336V1717H324"/></g>
+<g data-edge="vr" style="--tone:var(--other)"><title>versao_documento(solicitacao_id, id) → conferencia_renda(solicitacao_id, versao_documento_id) · 0..N</title>
+  <path d="M410 1984V2000H372V2117H385" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M410 1984V2000H372V2117H385" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M410 1984V2000H372V2117H385"/></g>
+<g data-edge="ve" style="--tone:var(--other)"><title>versao_documento(solicitacao_id, id) → evidencia_decisao(solicitacao_id, versao_documento_id) · 0..1</title>
+  <path d="M387 1692H336V2117H324" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M387 1692H336V2117H324" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M387 1692H336V2117H324"/></g>
+<g data-edge="ee" style="--tone:var(--other)"><title>evento_auditoria(solicitacao_id, id) → evento_auditoria(solicitacao_id, original_id) · 0..N</title>
+  <path d="M1064 2092H1081V2167H1066" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M1064 2092H1081V2167H1066" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M1064 2092H1081V2167H1066"/></g>
+<g data-edge="ed" style="--tone:var(--other)"><title>evento_auditoria(solicitacao_id, id) → decisao(solicitacao_id, evento_id) · 0..1</title>
+  <path d="M1032 2434V2465H743V2567H695" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M1032 2434V2465H743V2567H695" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M1032 2434V2465H743V2567H695"/></g>
+<g data-edge="rd" style="--tone:var(--other)"><title>conferencia_renda(solicitacao_id, id) → decisao(solicitacao_id, conferencia_id) · 0..1</title>
+  <path d="M693 2092H709V2592H695" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M693 2092H709V2592H695" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M693 2092H709V2592H695"/></g>
+<g data-edge="de" style="--tone:var(--other)"><title>decisao → evidencia_decisao(solicitacao_id) · 1..N</title>
+  <path d="M387 2542H363V2092H324" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M387 2542H363V2092H324" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M387 2542H363V2092H324"/></g>
+<g data-edge="dp" style="--tone:var(--other)"><title>decisao → proposta(solicitacao_id) · 0..1</title>
+  <path d="M387 2542H324" stroke="var(--paper)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+  <path class="wire" d="M387 2542H324" marker-end="url(#tip-other)"/>
+  <path class="hit" d="M387 2542H324"/></g>
+<circle data-branch="va" fill="var(--other)" cx="336" cy="1717" r="3.5"/><circle data-branch="de" fill="var(--other)" cx="363" cy="2542" r="3.5"/><g transform="translate(16 39)" data-table="auth" style="--tone:var(--grey)"><title>auth.users · Identidade externa</title>
+  <rect width="306" height="69" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">auth.users</text><text x="291" y="23" font-size="13" text-anchor="end" fill="var(--sub)">EXTERNA</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id (uuid)</text>
+   </g><rect class="outline" width="306" height="69" rx="9" stroke-dasharray="6 4"/></g>
+<g transform="translate(387 14)" data-table="u" style="--tone:var(--user)"><title>usuario · Cliente ou analista</title>
+  <rect width="306" height="319" rx="9" fill="var(--paper)"/><path class="header" fill="var(--userbg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">usuario</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="au"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK</text><text x="56" y="82" class="field">auth_id?</text>
+   <text x="294" text-anchor="end" y="82" class="amount">0..1</text></g><g>
+   <text x="10" y="107" class="key"></text><text x="12" y="107" class="field">nome</text>
+   </g><g><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key"></text><text x="12" y="132" class="field">cpf</text>
+   </g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">email_normalizado</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">perfil</text>
+   </g><g>
+   <text x="10" y="207" class="key"></text><text x="12" y="207" class="field">situacao</text>
+   </g><g><rect x="2" width="302" y="215" height="25" fill="var(--row)"/>
+   <text x="10" y="232" class="key"></text><text x="12" y="232" class="field">cadastro_ref</text>
+   </g><g>
+   <text x="10" y="257" class="key"></text><text x="12" y="257" class="field">pergunta_codigo?</text>
+   </g><g><rect x="2" width="302" y="265" height="25" fill="var(--row)"/>
+   <text x="10" y="282" class="key"></text><text x="12" y="282" class="field">resposta_hash?</text>
+   </g><g>
+   <text x="10" y="307" class="key"></text><text x="12" y="307" class="field">criado_em</text>
+   </g><rect class="outline" width="306" height="319" rx="9" /></g>
+<g transform="translate(758 14)" data-table="t" style="--tone:var(--other)"><title>modalidade_versao · Versão e taxa do catálogo</title>
+  <rect width="306" height="194" rx="9" fill="var(--paper)"/><path class="header" fill="var(--otherbg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">modalidade_versao</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key"></text><text x="12" y="82" class="field">codigo</text>
+   </g><g>
+   <text x="10" y="107" class="key"></text><text x="12" y="107" class="field">nome</text>
+   </g><g><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key"></text><text x="12" y="132" class="field">versao</text>
+   </g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">taxa_mensal_bps</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">vigente_desde</text>
+   </g><rect class="outline" width="306" height="194" rx="9" /></g>
+<g transform="translate(16 389)" data-table="ses" style="--tone:var(--user)"><title>sessao · Acesso à API</title>
+  <rect width="306" height="219" rx="9" fill="var(--paper)"/><path class="header" fill="var(--userbg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">sessao</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="use"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK</text><text x="56" y="82" class="field">usuario_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">0..N</text></g><g>
+   <text x="10" y="107" class="key"></text><text x="12" y="107" class="field">identificador_hash</text>
+   </g><g><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key"></text><text x="12" y="132" class="field">tokens_cifrados</text>
+   </g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">criada_em</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">expira_em</text>
+   </g><g>
+   <text x="10" y="207" class="key"></text><text x="12" y="207" class="field">revogada_em?</text>
+   </g><rect class="outline" width="306" height="219" rx="9" /></g>
+<g transform="translate(387 389)" data-table="s" style="--tone:var(--request)"><title>solicitacao · Estado atual e versão</title>
+  <rect width="306" height="519" rx="9" fill="var(--paper)"/><path class="header" fill="var(--requestbg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">solicitacao</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="us"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK</text><text x="56" y="82" class="field">cliente_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">0..N</text></g><g data-fk="ur">
+   <text x="10" y="107" class="key">FK</text><text x="56" y="107" class="field">responsavel_id?</text>
+   <text x="294" text-anchor="end" y="107" class="amount">0..N</text></g><g data-fk="ts"><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key">FK</text><text x="56" y="132" class="field">modalidade_versao_id</text>
+   <text x="294" text-anchor="end" y="132" class="amount">0..N</text></g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">valor_centavos</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">prazo_meses</text>
+   </g><g>
+   <text x="10" y="207" class="key"></text><text x="12" y="207" class="field">finalidade</text>
+   </g><g><rect x="2" width="302" y="215" height="25" fill="var(--row)"/>
+   <text x="10" y="232" class="key"></text><text x="12" y="232" class="field">renda_declarada_centavos</text>
+   </g><g>
+   <text x="10" y="257" class="key"></text><text x="12" y="257" class="field">maior_parcela_centavos</text>
+   </g><g><rect x="2" width="302" y="265" height="25" fill="var(--row)"/>
+   <text x="10" y="282" class="key"></text><text x="12" y="282" class="field">alerta_inicial</text>
+   </g><g>
+   <text x="10" y="307" class="key"></text><text x="12" y="307" class="field">chave_envio_inicial</text>
+   </g><g><rect x="2" width="302" y="315" height="25" fill="var(--row)"/>
+   <text x="10" y="332" class="key"></text><text x="12" y="332" class="field">resumo_envio_inicial</text>
+   </g><g>
+   <text x="10" y="357" class="key"></text><text x="12" y="357" class="field">enviada_em</text>
+   </g><g><rect x="2" width="302" y="365" height="25" fill="var(--row)"/>
+   <text x="10" y="382" class="key"></text><text x="12" y="382" class="field">status</text>
+   </g><g>
+   <text x="10" y="407" class="key"></text><text x="12" y="407" class="field">risco?</text>
+   </g><g><rect x="2" width="302" y="415" height="25" fill="var(--row)"/>
+   <text x="10" y="432" class="key"></text><text x="12" y="432" class="field">versao</text>
+   </g><g>
+   <text x="10" y="457" class="key"></text><text x="12" y="457" class="field">minuta_valor_centavos?</text>
+   </g><g><rect x="2" width="302" y="465" height="25" fill="var(--row)"/>
+   <text x="10" y="482" class="key"></text><text x="12" y="482" class="field">minuta_taxa_bps?</text>
+   </g><g>
+   <text x="10" y="507" class="key"></text><text x="12" y="507" class="field">minuta_meses?</text>
+   </g><rect class="outline" width="306" height="519" rx="9" /></g>
+<g transform="translate(758 389)" data-table="com" style="--tone:var(--grey)"><title>comentario · Conversa compartilhada</title>
+  <rect width="306" height="194" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">comentario</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="sc"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK</text><text x="56" y="82" class="field">solicitacao_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">0..N</text></g><g data-fk="uc">
+   <text x="10" y="107" class="key">FK</text><text x="56" y="107" class="field">autor_id</text>
+   <text x="294" text-anchor="end" y="107" class="amount">0..N</text></g><g><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key"></text><text x="12" y="132" class="field">perfil_autor</text>
+   </g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">mensagem</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">criado_em</text>
+   </g><rect class="outline" width="306" height="194" rx="9" /></g>
+<g transform="translate(16 964)" data-table="rec" style="--tone:var(--user)"><title>autorizacao_recuperacao · Uso único · 5 min</title>
+  <rect width="306" height="244" rx="9" fill="var(--paper)"/><path class="header" fill="var(--userbg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">autorizacao_recuperacao</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="ure"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK</text><text x="56" y="82" class="field">usuario_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">0..N</text></g><g>
+   <text x="10" y="107" class="key"></text><text x="12" y="107" class="field">tentativa_id</text>
+   </g><g><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key"></text><text x="12" y="132" class="field">token_hash</text>
+   </g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">emitida_em</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">expira_em</text>
+   </g><g>
+   <text x="10" y="207" class="key"></text><text x="12" y="207" class="field">consumida_em?</text>
+   </g><g><rect x="2" width="302" y="215" height="25" fill="var(--row)"/>
+   <text x="10" y="232" class="key"></text><text x="12" y="232" class="field">invalidada_em?</text>
+   </g><rect class="outline" width="306" height="244" rx="9" /></g>
+<g transform="translate(387 964)" data-table="atr" style="--tone:var(--grey)"><title>atribuicao · Histórico de responsáveis</title>
+  <rect width="306" height="269" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">atribuicao</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="sa"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK</text><text x="56" y="82" class="field">solicitacao_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">0..N</text></g><g data-fk="ua">
+   <text x="10" y="107" class="key">FK</text><text x="56" y="107" class="field">autor_id?</text>
+   <text x="294" text-anchor="end" y="107" class="amount">0..N</text></g><g data-fk="ua1"><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key">FK</text><text x="56" y="132" class="field">origem_id?</text>
+   <text x="294" text-anchor="end" y="132" class="amount">0..N</text></g><g data-fk="ua2">
+   <text x="10" y="157" class="key">FK</text><text x="56" y="157" class="field">destino_id</text>
+   <text x="294" text-anchor="end" y="157" class="amount">0..N</text></g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">operador_ref?</text>
+   </g><g>
+   <text x="10" y="207" class="key"></text><text x="12" y="207" class="field">motivo?</text>
+   </g><g><rect x="2" width="302" y="215" height="25" fill="var(--row)"/>
+   <text x="10" y="232" class="key"></text><text x="12" y="232" class="field">atribuida_em</text>
+   </g><g>
+   <text x="10" y="257" class="key"></text><text x="12" y="257" class="field">versao</text>
+   </g><rect class="outline" width="306" height="269" rx="9" /></g>
+<g transform="translate(758 964)" data-table="int" style="--tone:var(--grey)"><title>intervalo_analise · Tempo ativo por analista</title>
+  <rect width="306" height="194" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">intervalo_analise</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="si"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK</text><text x="56" y="82" class="field">solicitacao_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">0..N</text></g><g data-fk="ui">
+   <text x="10" y="107" class="key">FK</text><text x="56" y="107" class="field">analista_id</text>
+   <text x="294" text-anchor="end" y="107" class="amount">0..N</text></g><g><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key"></text><text x="12" y="132" class="field">iniciado_em</text>
+   </g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">encerrado_em?</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">motivo_fim?</text>
+   </g><rect class="outline" width="306" height="194" rx="9" /></g>
+<g transform="translate(16 1289)" data-table="ac" style="--tone:var(--grey)"><title>acesso_restrito · Registro de consulta</title>
+  <rect width="306" height="269" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">acesso_restrito</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="sac"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK</text><text x="56" y="82" class="field">solicitacao_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">0..N</text></g><g data-fk="uac">
+   <text x="10" y="107" class="key">FK</text><text x="56" y="107" class="field">usuario_id?</text>
+   <text x="294" text-anchor="end" y="107" class="amount">0..N</text></g><g data-fk="aac"><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key">FK¹</text><text x="56" y="132" class="field">arquivo_id?</text>
+   <text x="294" text-anchor="end" y="132" class="amount">0..N</text></g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">operador_ref?</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">acao</text>
+   </g><g>
+   <text x="10" y="207" class="key"></text><text x="12" y="207" class="field">campo?</text>
+   </g><g><rect x="2" width="302" y="215" height="25" fill="var(--row)"/>
+   <text x="10" y="232" class="key"></text><text x="12" y="232" class="field">motivo?</text>
+   </g><g>
+   <text x="10" y="257" class="key"></text><text x="12" y="257" class="field">ocorrido_em</text>
+   </g><rect class="outline" width="306" height="269" rx="9" /></g>
+<g transform="translate(387 1289)" data-table="pen" style="--tone:var(--grey)"><title>pendencia · Rodada de complementos</title>
+  <rect width="306" height="194" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">pendencia</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="sp"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK</text><text x="56" y="82" class="field">solicitacao_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">0..N</text></g><g data-fk="up">
+   <text x="10" y="107" class="key">FK</text><text x="56" y="107" class="field">analista_id</text>
+   <text x="294" text-anchor="end" y="107" class="amount">0..N</text></g><g><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key"></text><text x="12" y="132" class="field">aberta_em</text>
+   </g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">encerrada_em?</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">desfecho?</text>
+   </g><rect class="outline" width="306" height="194" rx="9" /></g>
+<g transform="translate(758 1289)" data-table="doc" style="--tone:var(--grey)"><title>documento · Item lógico do pedido</title>
+  <rect width="306" height="144" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">documento</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="sd"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK</text><text x="56" y="82" class="field">solicitacao_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">2..N</text></g><g>
+   <text x="10" y="107" class="key"></text><text x="12" y="107" class="field">categoria</text>
+   </g><g><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key"></text><text x="12" y="132" class="field">descricao</text>
+   </g><rect class="outline" width="306" height="144" rx="9" /></g>
+<g transform="translate(16 1640)" data-table="arq" style="--tone:var(--grey)"><title>arquivo · Metadados do Storage</title>
+  <rect width="306" height="294" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">arquivo</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="va"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK¹</text><text x="56" y="82" class="field">versao_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">1..3</text></g><g>
+   <text x="10" y="107" class="key">FK</text><text x="56" y="107" class="field">solicitacao_id</text>
+   </g><g><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key"></text><text x="12" y="132" class="field">posicao</text>
+   </g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">objeto_storage</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">nome_original</text>
+   </g><g>
+   <text x="10" y="207" class="key"></text><text x="12" y="207" class="field">tipo_mime</text>
+   </g><g><rect x="2" width="302" y="215" height="25" fill="var(--row)"/>
+   <text x="10" y="232" class="key"></text><text x="12" y="232" class="field">tamanho_bytes</text>
+   </g><g>
+   <text x="10" y="257" class="key"></text><text x="12" y="257" class="field">enviado_em</text>
+   </g><g><rect x="2" width="302" y="265" height="25" fill="var(--row)"/>
+   <text x="10" y="282" class="key"></text><text x="12" y="282" class="field">descartado_em?</text>
+   </g><rect class="outline" width="306" height="294" rx="9" /></g>
+<g transform="translate(387 1640)" data-table="v" style="--tone:var(--grey)"><title>versao_documento · Conjunto confirmado</title>
+  <rect width="306" height="344" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">versao_documento</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="dv"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK¹</text><text x="56" y="82" class="field">documento_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">0..N</text></g><g data-fk="iv">
+   <text x="10" y="107" class="key">FK²</text><text x="56" y="107" class="field">item_pendencia_id?</text>
+   <text x="294" text-anchor="end" y="107" class="amount">0..1</text></g><g data-fk="uv"><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key">FK</text><text x="56" y="132" class="field">titular_id</text>
+   <text x="294" text-anchor="end" y="132" class="amount">0..N</text></g><g>
+   <text x="10" y="157" class="key">FK</text><text x="56" y="157" class="field">solicitacao_id</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">numero</text>
+   </g><g>
+   <text x="10" y="207" class="key"></text><text x="12" y="207" class="field">tipo_documento</text>
+   </g><g><rect x="2" width="302" y="215" height="25" fill="var(--row)"/>
+   <text x="10" y="232" class="key"></text><text x="12" y="232" class="field">confirmada_em</text>
+   </g><g>
+   <text x="10" y="257" class="key"></text><text x="12" y="257" class="field">chave_idempotencia</text>
+   </g><g><rect x="2" width="302" y="265" height="25" fill="var(--row)"/>
+   <text x="10" y="282" class="key"></text><text x="12" y="282" class="field">resumo_conteudo</text>
+   </g><g>
+   <text x="10" y="307" class="key"></text><text x="12" y="307" class="field">resultado_confirmacao</text>
+   </g><g><rect x="2" width="302" y="315" height="25" fill="var(--row)"/>
+   <text x="10" y="332" class="key"></text><text x="12" y="332" class="field">motivo_substituicao?</text>
+   </g><rect class="outline" width="306" height="344" rx="9" /></g>
+<g transform="translate(758 1640)" data-table="item" style="--tone:var(--grey)"><title>item_pendencia · Uma entrega esperada</title>
+  <rect width="306" height="169" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">item_pendencia</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="pi"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK¹</text><text x="56" y="82" class="field">pendencia_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">1..N</text></g><g data-fk="di">
+   <text x="10" y="107" class="key">FK¹</text><text x="56" y="107" class="field">documento_id</text>
+   <text x="294" text-anchor="end" y="107" class="amount">0..N</text></g><g><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key">FK</text><text x="56" y="132" class="field">solicitacao_id</text>
+   </g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">instrucao</text>
+   </g><rect class="outline" width="306" height="169" rx="9" /></g>
+<g transform="translate(16 2040)" data-table="evd" style="--tone:var(--grey)"><title>evidencia_decisao · Versões usadas</title>
+  <rect width="306" height="94" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">evidencia_decisao</text><g data-fk="de">
+   <text x="10" y="57" class="key">PK/FK</text><text x="56" y="57" class="field">solicitacao_id</text>
+   <text x="294" text-anchor="end" y="57" class="amount">1..N</text></g><g data-fk="ve"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">PK/FK¹</text><text x="56" y="82" class="field">versao_documento_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">0..1</text></g><rect class="outline" width="306" height="94" rx="9" /></g>
+<g transform="translate(387 2040)" data-table="r" style="--tone:var(--grey)"><title>conferencia_renda · Renda líquida validada</title>
+  <rect width="306" height="269" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">conferencia_renda</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="vr"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK¹</text><text x="56" y="82" class="field">versao_documento_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">0..N</text></g><g data-fk="sr">
+   <text x="10" y="107" class="key">FK</text><text x="56" y="107" class="field">solicitacao_id</text>
+   <text x="294" text-anchor="end" y="107" class="amount">0..N</text></g><g data-fk="ucr"><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key">FK</text><text x="56" y="132" class="field">analista_id</text>
+   <text x="294" text-anchor="end" y="132" class="amount">0..N</text></g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">renda_centavos</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">justificativa?</text>
+   </g><g>
+   <text x="10" y="207" class="key"></text><text x="12" y="207" class="field">conferida_em</text>
+   </g><g><rect x="2" width="302" y="215" height="25" fill="var(--row)"/>
+   <text x="10" y="232" class="key"></text><text x="12" y="232" class="field">invalidada_em?</text>
+   </g><g>
+   <text x="10" y="257" class="key"></text><text x="12" y="257" class="field">motivo_invalidacao?</text>
+   </g><rect class="outline" width="306" height="269" rx="9" /></g>
+<g transform="translate(758 2040)" data-table="evt" style="--tone:var(--grey)"><title>evento_auditoria · Histórico imutável</title>
+  <rect width="306" height="394" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">evento_auditoria</text><g>
+   <text x="10" y="57" class="key">PK</text><text x="56" y="57" class="field">id</text>
+   </g><g data-fk="se"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK</text><text x="56" y="82" class="field">solicitacao_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">1..N</text></g><g data-fk="ue">
+   <text x="10" y="107" class="key">FK</text><text x="56" y="107" class="field">autor_id?</text>
+   <text x="294" text-anchor="end" y="107" class="amount">0..N</text></g><g data-fk="ee"><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key">FK¹</text><text x="56" y="132" class="field">original_id?</text>
+   <text x="294" text-anchor="end" y="132" class="amount">0..N</text></g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">sequencia</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">tipo</text>
+   </g><g>
+   <text x="10" y="207" class="key"></text><text x="12" y="207" class="field">status_anterior?</text>
+   </g><g><rect x="2" width="302" y="215" height="25" fill="var(--row)"/>
+   <text x="10" y="232" class="key"></text><text x="12" y="232" class="field">novo_status?</text>
+   </g><g>
+   <text x="10" y="257" class="key"></text><text x="12" y="257" class="field">ocorrido_em</text>
+   </g><g><rect x="2" width="302" y="265" height="25" fill="var(--row)"/>
+   <text x="10" y="282" class="key"></text><text x="12" y="282" class="field">tipo_autor</text>
+   </g><g>
+   <text x="10" y="307" class="key"></text><text x="12" y="307" class="field">perfil_autor?</text>
+   </g><g><rect x="2" width="302" y="315" height="25" fill="var(--row)"/>
+   <text x="10" y="332" class="key"></text><text x="12" y="332" class="field">observacao_auditoria?</text>
+   </g><g>
+   <text x="10" y="357" class="key"></text><text x="12" y="357" class="field">mensagem_ao_cliente?</text>
+   </g><g><rect x="2" width="302" y="365" height="25" fill="var(--row)"/>
+   <text x="10" y="382" class="key"></text><text x="12" y="382" class="field">versao_pedido</text>
+   </g><rect class="outline" width="306" height="394" rx="9" /></g>
+<g transform="translate(16 2490)" data-table="p" style="--tone:var(--grey)"><title>proposta · Termos e parcelas Price</title>
+  <rect width="306" height="244" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">proposta</text><g data-fk="dp">
+   <text x="10" y="57" class="key">PK/FK</text><text x="56" y="57" class="field">solicitacao_id</text>
+   <text x="294" text-anchor="end" y="57" class="amount">0..1</text></g><g><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key"></text><text x="12" y="82" class="field">valor_centavos</text>
+   </g><g>
+   <text x="10" y="107" class="key"></text><text x="12" y="107" class="field">taxa_mensal_bps</text>
+   </g><g><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key"></text><text x="12" y="132" class="field">prazo_meses</text>
+   </g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">parcela_regular_centavos</text>
+   </g><g><rect x="2" width="302" y="165" height="25" fill="var(--row)"/>
+   <text x="10" y="182" class="key"></text><text x="12" y="182" class="field">ultima_parcela_centavos</text>
+   </g><g>
+   <text x="10" y="207" class="key"></text><text x="12" y="207" class="field">total_centavos</text>
+   </g><g><rect x="2" width="302" y="215" height="25" fill="var(--row)"/>
+   <text x="10" y="232" class="key"></text><text x="12" y="232" class="field">vence_em</text>
+   </g><rect class="outline" width="306" height="244" rx="9" /></g>
+<g transform="translate(387 2490)" data-table="dec" style="--tone:var(--grey)"><title>decisao · Avaliação da instituição</title>
+  <rect width="306" height="169" rx="9" fill="var(--paper)"/><path class="header" fill="var(--greybg)" d="M0 9Q0 0 9 0H297Q306 0 306 9V36H0Z"/>
+  <text class="name" x="12" y="24">decisao</text><g data-fk="sde">
+   <text x="10" y="57" class="key">PK/FK</text><text x="56" y="57" class="field">solicitacao_id</text>
+   <text x="294" text-anchor="end" y="57" class="amount">0..1</text></g><g data-fk="ed"><rect x="2" width="302" y="65" height="25" fill="var(--row)"/>
+   <text x="10" y="82" class="key">FK¹</text><text x="56" y="82" class="field">evento_id</text>
+   <text x="294" text-anchor="end" y="82" class="amount">0..1</text></g><g data-fk="rd">
+   <text x="10" y="107" class="key">FK¹</text><text x="56" y="107" class="field">conferencia_id?</text>
+   <text x="294" text-anchor="end" y="107" class="amount">0..1</text></g><g><rect x="2" width="302" y="115" height="25" fill="var(--row)"/>
+   <text x="10" y="132" class="key"></text><text x="12" y="132" class="field">risco_decidido?</text>
+   </g><g>
+   <text x="10" y="157" class="key"></text><text x="12" y="157" class="field">excecao_documental</text>
+   </g><rect class="outline" width="306" height="169" rx="9" /></g>
+<g transform="translate(760 2494)" fill="var(--sub)" font-size="15">
+ <text font-size="16" font-weight="bold" fill="var(--ink)" y="12">Como ler os vínculos</text>
+ <text y="38">Origem → chave estrangeira (FK)</text>
+ <text y="60">PK identifica o registro. ? indica opcional.</text>
+ <text y="82">0..N = nenhum ou vários destinos</text>
+ <text y="104">Ponto na linha = ramificação</text>
+ <path stroke-width="3" stroke="var(--user)" d="M0 124h31"/><text x="41" y="129">usuario</text><path stroke-width="3" stroke="var(--request)" d="M0 146h31"/><text x="41" y="151">solicitacao</text><path stroke-width="3" stroke="var(--other)" d="M0 168h31"/><text x="41" y="173">demais origens</text>
+ <text y="202">¹ Inclui solicitacao_id na chave.</text>
+ <text y="224">² Inclui solicitacao_id e documento_id.</text></g></svg>

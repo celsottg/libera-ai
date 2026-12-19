@@ -1,0 +1,9 @@
+FROM docker.io/library/node:24-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends openssl postgresql-client ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /ensaio
+RUN chown node:node /ensaio
+USER node
+RUN echo '{"private":true,"type":"module"}' >package.json \
+    && npm install --no-fund --no-audit --save-exact prisma@7.10.1 @prisma/client@7.10.1 @prisma/adapter-pg@7.10.1 pg@8.23.1 typescript@5.9.3
+ENV PATH="/ensaio/node_modules/.bin:$PATH" CHECKPOINT_DISABLE=1
