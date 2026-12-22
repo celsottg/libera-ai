@@ -3,7 +3,7 @@
  * Do not make direct changes to the file.
  */
 
-// SHA-256 de docs/api/openapi.json: d8cdae7784a63bcc0d82de48e3698e574711195bd81384130beca15fa08a7544
+// SHA-256 de docs/api/openapi.json: 91f02f88174460571c7c1781dd17d2b0a1dfb577f53b20c4327d74e61d8cd969
 
 export interface paths {
     "/clientes": {
@@ -243,7 +243,7 @@ export interface paths {
         };
         /**
          * Consultar pedido
-         * @description Titular ou responsável atual. Versão, status, pendências, documentos e proposta conforme vínculo. Cronologia pública para o cliente. Somente o responsável recebe risco, dados de análise autorizados e minuta. CPF e rendas mascarados. Outro cliente recebe 404. Analista sem vínculo pode usar a fila, sem detalhes restritos. O servidor escolhe visao. Documentos incluem versões confirmadas em ordem crescente. pendencia representa a rodada aberta. Ausência de conferência vigente ou proposta usa null. Último intervalo e tempo acumulado permitem reconstruir o relógio. Um cliente alheio recebe o mesmo 404 de pedido inexistente. Titular e responsável veem o CPF e as rendas mascarados. rendaComprovadaMascarada é null sem conferência vigente. O titular pode revelar o próprio valor em S26 sem receber o objeto conferencia ou justificativas internas.
+         * @description Titular ou responsável atual. Versão, status, pendências, documentos e proposta conforme vínculo. Cronologia pública para o cliente. Somente o responsável recebe risco, dados de análise autorizados e minuta. CPF e rendas mascarados. Outro cliente recebe 404. Analista sem vínculo pode usar a fila, sem detalhes restritos. O servidor escolhe visao. Documentos incluem versões confirmadas em ordem crescente. pendencia representa a rodada aberta. Ausência de conferência vigente ou proposta usa null. tempoAtivoMs já inclui o intervalo aberto até o instante da resposta. ultimoIntervalo informa se a contagem está em curso e identifica a pausa ou a retomada. Um cliente alheio recebe o mesmo 404 de pedido inexistente. Titular e responsável veem o CPF e as rendas mascarados. rendaComprovadaMascarada é null sem conferência vigente. O titular pode revelar o próprio valor em S26 sem receber o objeto conferencia ou justificativas internas.
          */
         get: operations["consultarSolicitacao"];
         put?: never;
@@ -569,7 +569,7 @@ export interface paths {
         put?: never;
         /**
          * Desistir antes da decisão
-         * @description Cliente titular. Motivo obrigatório em Solicitada, Em análise ou Pendente Documentação. Devolve Cancelada. Em Aprovada, usar recusa. Em Contratada, impedir cancelamento. Registrar o motivo no histórico. Fechar eventual intervalo e cancelar pendência aberta. Sem decisão de crédito. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.
+         * @description Cliente titular. Motivo obrigatório em Solicitada, Em análise ou Pendente Documentação. Devolve Cancelada. Em Aprovada, usar recusa. Em Contratada, impedir cancelamento. Registrar o motivo no histórico. Fechar eventual intervalo e cancelar pendência aberta. Sem decisão de crédito. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. A desistência grava o motivo do titular em observacaoAuditoria do evento de cancelamento. O responsável o lê em S28. S03 não o devolve ao titular.
          */
         post: operations["desistirDaSolicitacao"];
         delete?: never;
@@ -609,7 +609,7 @@ export interface paths {
         put?: never;
         /**
          * Recusar proposta
-         * @description Cliente titular. Motivo obrigatório durante a vigência. Devolve Cancelada. Preserva a aprovação nos indicadores. Se a oferta já venceu, aplicar S25 com autoria do Sistema. Não substituir uma resposta já confirmada. Se a oferta ainda estiver aberta, no vencimento usar S25 com autoria do Sistema antes de retornar 409. A recusa válida registra o motivo do titular. Com vínculo e campos válidos, priorizar PROPOSTA_VENCIDA mesmo com versão antiga se a proposta vencer ainda aberta ou se já foi cancelada por expiração. Identificar pelo evento de cancelamento do Sistema, sem interpretar texto. Sob bloqueio, usar o relógio do servidor. Confirmar S25 somente se ainda aberta e vencida, antes de devolver 409. Outro desfecho ou estado incompatível gera ESTADO_INVALIDO. Só na oferta vigente conferir versão e regras restantes. Reler S03 após conflito. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.
+         * @description Cliente titular. Motivo obrigatório durante a vigência. Devolve Cancelada. Preserva a aprovação nos indicadores. Se a oferta já venceu, aplicar S25 com autoria do Sistema. Não substituir uma resposta já confirmada. Se a oferta ainda estiver aberta, no vencimento usar S25 com autoria do Sistema antes de retornar 409. A recusa válida registra o motivo do titular. Com vínculo e campos válidos, priorizar PROPOSTA_VENCIDA mesmo com versão antiga se a proposta vencer ainda aberta ou se já foi cancelada por expiração. Identificar pelo evento de cancelamento do Sistema, sem interpretar texto. Sob bloqueio, usar o relógio do servidor. Confirmar S25 somente se ainda aberta e vencida, antes de devolver 409. Outro desfecho ou estado incompatível gera ESTADO_INVALIDO. Só na oferta vigente conferir versão e regras restantes. Reler S03 após conflito. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. A recusa grava o motivo do titular em observacaoAuditoria do evento de cancelamento. O responsável o lê em S28. S03 não o devolve ao titular.
          */
         post: operations["recusarProposta"];
         delete?: never;
@@ -667,7 +667,7 @@ export interface paths {
         };
         /**
          * Consultar trilha completa
-         * @description Responsável atual. Eventos paginados por sequência. Atribuições em trilha separada, com paginação própria. A consulta permanece disponível ao responsável após o encerramento. Outro analista não vê a trilha completa. Sem responsável disponível em pedido encerrado, avaliar S31. pagina e tamanho se aplicam a eventos em sequência crescente. paginaAtribuicoes e tamanhoAtribuicoes controlam a outra trilha por horário e id crescentes. Retificação tem estados nulos. Decisão ausente é null. Autor Sistema tem perfil nulo.
+         * @description Responsável atual. Eventos paginados por sequência. Atribuições em trilha separada, com paginação própria. A consulta permanece disponível ao responsável após o encerramento. Outro analista não vê a trilha completa. Sem responsável disponível em pedido encerrado, avaliar S31. pagina e tamanho se aplicam a eventos em sequência crescente. paginaAtribuicoes e tamanhoAtribuicoes controlam a outra trilha por horário e id crescentes. Retificação tem estados nulos. Decisão ausente é null. Autor Sistema tem perfil nulo. No cancelamento pelo titular, observacaoAuditoria traz o motivo informado em S22 ou S24, com o cliente como autor. Na aprovação é null, porque S20 não recebe observação interna.
          */
         get: operations["consultarAuditoria"];
         put?: never;
@@ -829,7 +829,7 @@ export interface components {
             senha: string;
         };
         AutenticarUsuarioSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             /** @enum {string} */
             perfil: "CLIENTE" | "ANALISTA";
@@ -922,11 +922,11 @@ export interface components {
         UploadPendencia: {
             /** @constant */
             destino: "PENDENCIA";
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             solicitacaoId: string;
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             pendenciaId: string;
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             itemId: string;
             /**
              * Format: binary
@@ -967,7 +967,7 @@ export interface components {
             };
         };
         RegistrarSolicitacaoSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             /** @constant */
             status: "SOLICITADA";
@@ -983,7 +983,7 @@ export interface components {
         };
         ListarMinhasSolicitacoesSaida: {
             itens: {
-                /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+                /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
                 id: string;
                 /** @enum {string} */
                 status: "SOLICITADA" | "EM_ANALISE" | "PENDENTE_DOCUMENTACAO" | "APROVADA" | "REPROVADA" | "CONTRATADA" | "CANCELADA";
@@ -1000,7 +1000,7 @@ export interface components {
             total: number;
         };
         ArquivoConfirmado: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             arquivoId: string;
             /** @enum {string} */
             tipoMime: "application/pdf" | "image/jpeg" | "image/png";
@@ -1008,7 +1008,7 @@ export interface components {
             disponivel: boolean;
         };
         VersaoDocumento: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             versaoDocumentoId: string;
             numero: number;
             /** @enum {string} */
@@ -1018,7 +1018,7 @@ export interface components {
             arquivos: components["schemas"]["ArquivoConfirmado"][];
         };
         Documento: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             documentoId: string;
             /** @enum {string} */
             categoria: "IDENTIDADE" | "RENDA" | "COMPLEMENTAR";
@@ -1026,9 +1026,9 @@ export interface components {
             versoes: components["schemas"]["VersaoDocumento"][];
         };
         ItemPendencia: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             itemId: string;
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             documentoId: string;
             /** @enum {string} */
             categoria: "IDENTIDADE" | "RENDA" | "COMPLEMENTAR";
@@ -1037,12 +1037,12 @@ export interface components {
             entregue: boolean;
         };
         PendenciaAberta: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             pendenciaId: string;
             itens: components["schemas"]["ItemPendencia"][];
         };
         Intervalo: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             intervaloId: string;
             /** Format: date-time */
             iniciadoEm: string;
@@ -1050,6 +1050,7 @@ export interface components {
         };
         Relogio: {
             ultimoIntervalo: components["schemas"]["Intervalo"] | null;
+            /** @description Total trabalhado até o instante da resposta, em milissegundos, pelo relógio do servidor. Soma os intervalos encerrados e o intervalo aberto, se houver. O cliente conta a partir desse valor, sem somar o intervalo aberto outra vez. */
             tempoAtivoMs: number;
         };
         Minuta: {
@@ -1061,7 +1062,7 @@ export interface components {
         DetalheTitular: {
             /** @constant */
             visao: "TITULAR";
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             /** @enum {string} */
             status: "SOLICITADA" | "EM_ANALISE" | "PENDENTE_DOCUMENTACAO" | "APROVADA" | "REPROVADA" | "CONTRATADA" | "CANCELADA";
@@ -1097,7 +1098,7 @@ export interface components {
         DetalheResponsavel: {
             /** @constant */
             visao: "RESPONSAVEL";
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             /** @enum {string} */
             status: "SOLICITADA" | "EM_ANALISE" | "PENDENTE_DOCUMENTACAO" | "APROVADA" | "REPROVADA" | "CONTRATADA" | "CANCELADA";
@@ -1126,7 +1127,7 @@ export interface components {
             risco: ("BAIXO" | "MEDIO" | "ALTO") | null;
             alertaInicial: boolean;
             conferencia: {
-                /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+                /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
                 versaoDocumentoId: string;
                 /** Format: date-time */
                 conferidaEm: string;
@@ -1137,13 +1138,13 @@ export interface components {
         };
         ConsultarSolicitacaoSaida: components["schemas"]["DetalheTitular"] | components["schemas"]["DetalheResponsavel"];
         Analista: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             nome: string;
         };
         ConsultarFilaSaida: {
             itens: {
-                /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+                /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
                 id: string;
                 /** @enum {string} */
                 status: "SOLICITADA" | "EM_ANALISE" | "PENDENTE_DOCUMENTACAO" | "APROVADA" | "REPROVADA" | "CONTRATADA" | "CANCELADA";
@@ -1164,11 +1165,11 @@ export interface components {
         };
         AtribuirResponsavelEntrada: {
             versao: number;
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             analistaId: string;
         };
         AtribuirResponsavelSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             versao: number;
             /** @constant */
@@ -1177,11 +1178,11 @@ export interface components {
         };
         TransferirSolicitacaoEntrada: {
             versao: number;
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             analistaId: string;
         };
         TransferirSolicitacaoSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             versao: number;
             transferida: boolean;
@@ -1190,7 +1191,7 @@ export interface components {
             versao: number;
         };
         IniciarAnaliseSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             versao: number;
             /** @constant */
@@ -1198,11 +1199,12 @@ export interface components {
             intervalo: components["schemas"]["Intervalo"];
         };
         PausarAnaliseEntrada: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             intervaloId: string;
         };
         PausarAnaliseSaida: {
             intervalo: components["schemas"]["Intervalo"];
+            /** @description Total trabalhado até o instante da resposta, em milissegundos, pelo relógio do servidor. Soma os intervalos encerrados e o intervalo aberto, se houver. O cliente conta a partir desse valor, sem somar o intervalo aberto outra vez. */
             tempoAtivoMs: number;
         };
         RetomarAnaliseEntrada: {
@@ -1211,6 +1213,7 @@ export interface components {
         };
         RetomarAnaliseSaida: {
             intervalo: components["schemas"]["Intervalo"];
+            /** @description Total trabalhado até o instante da resposta, em milissegundos, pelo relógio do servidor. Soma os intervalos encerrados e o intervalo aberto, se houver. O cliente conta a partir desse valor, sem somar o intervalo aberto outra vez. */
             tempoAtivoMs: number;
         };
         ClassificarRiscoEntrada: {
@@ -1219,7 +1222,7 @@ export interface components {
             risco: "BAIXO" | "MEDIO" | "ALTO";
         };
         ClassificarRiscoSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             versao: number;
             /** @enum {string} */
@@ -1227,18 +1230,18 @@ export interface components {
         };
         ConferirRendaEntrada: {
             versao: number;
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             versaoDocumentoId: string;
             rendaComprovadaCentavos: number;
             /** @description Converter CRLF e CR para LF, aplicar NFC e aparar extremidades. Preservar caixa e espaços internos. Exigir de 1 a 1000 pontos de código após normalização. */
             justificativa?: string;
         };
         ConferirRendaSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             versao: number;
             conferencia: {
-                /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+                /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
                 versaoDocumentoId: string;
                 /** Format: date-time */
                 conferidaEm: string;
@@ -1251,7 +1254,7 @@ export interface components {
             itens: ({
                 /** @constant */
                 acao: "CORRIGIR";
-                /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+                /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
                 documentoId: string;
                 /** @description Converter CRLF e CR para LF, aplicar NFC e aparar extremidades. Preservar caixa e espaços internos. Exigir de 1 a 1000 pontos de código após normalização. */
                 instrucao: string;
@@ -1265,7 +1268,7 @@ export interface components {
             })[];
         };
         SolicitarDocumentacaoSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             versao: number;
             /** @constant */
@@ -1280,9 +1283,9 @@ export interface components {
             referencias: string[];
         };
         ConfirmarEntregaSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             itemId: string;
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             versaoDocumentoId: string;
             /** @enum {string} */
             status: "PENDENTE_DOCUMENTACAO" | "EM_ANALISE";
@@ -1290,7 +1293,7 @@ export interface components {
         };
         LerConversaSaida: {
             itens: {
-                /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+                /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
                 id: string;
                 autor: string;
                 /** @enum {string} */
@@ -1308,7 +1311,7 @@ export interface components {
             mensagem: string;
         };
         AdicionarComentarioSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             autor: string;
             /** @enum {string} */
@@ -1343,7 +1346,7 @@ export interface components {
             parcelas: number;
         };
         SalvarMinutaSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             versao: number;
             minuta: components["schemas"]["Minuta"];
@@ -1352,7 +1355,7 @@ export interface components {
             versao: number;
         };
         DescartarMinutaSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             versao: number;
             minuta: null;
@@ -1368,7 +1371,7 @@ export interface components {
             mensagemAoCliente?: string;
         };
         AprovarSolicitacaoSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             versao: number;
             /** @constant */
@@ -1385,7 +1388,7 @@ export interface components {
             versoesDocumentoIds: string[];
         };
         ReprovarSolicitacaoSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             versao: number;
             /** @constant */
@@ -1397,7 +1400,7 @@ export interface components {
             motivo: string;
         };
         DesistirDaSolicitacaoSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             versao: number;
             /** @constant */
@@ -1407,7 +1410,7 @@ export interface components {
             versao: number;
         };
         AceitarPropostaSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             versao: number;
             /** @constant */
@@ -1419,7 +1422,7 @@ export interface components {
             motivo: string;
         };
         RecusarPropostaSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
             versao: number;
             /** @constant */
@@ -1446,7 +1449,7 @@ export interface components {
             valorCentavos: number;
         };
         EventoAuditoria: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             eventoId: string;
             sequencia: number;
             /** @enum {string} */
@@ -1473,7 +1476,7 @@ export interface components {
             };
             atribuicoes: {
                 itens: {
-                    /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+                    /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
                     id: string;
                     origem: components["schemas"]["Analista"] | null;
                     destino: components["schemas"]["Analista"];
@@ -1488,7 +1491,7 @@ export interface components {
                 total: number;
             };
             decisao: {
-                /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+                /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
                 eventoId: string;
                 risco: ("BAIXO" | "MEDIO" | "ALTO") | null;
                 excecaoDocumental: boolean;
@@ -1500,11 +1503,11 @@ export interface components {
             observacaoAuditoria: string;
         };
         RetificarObservacaoSaida: {
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             eventoId: string;
             /** @constant */
             tipo: "RETIFICACAO";
-            /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+            /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             originalId: string;
             sequencia: number;
             versaoPedido: number;
@@ -1543,7 +1546,7 @@ export interface components {
         };
         ContextoNavegador: {
             usuario: {
-                /** @description ID local em texto decimal positivo, dentro da faixa bigint. */
+                /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
                 id: string;
                 /** @enum {string} */
                 perfil: "CLIENTE" | "ANALISTA";
@@ -1921,7 +1924,7 @@ export interface components {
                 };
             };
         };
-        /** @description ARQUIVO_GRANDE */
+        /** @description ARQUIVO_GRANDE. Acima de 6.000.000 bytes no corpo, o proxy recusa o envio antes da API e a resposta pode vir sem JSON e sem estes cabeçalhos. Decidir pelo status 413. */
         Falha413_21: {
             headers: {
                 /**
@@ -2743,7 +2746,6 @@ export interface operations {
                     "application/json": components["schemas"]["ConsultarFilaSaida"];
                 };
             };
-            400: components["responses"]["Falha400_1"];
             401: components["responses"]["Falha401_11"];
             403: components["responses"]["Falha403_17"];
             422: components["responses"]["Falha422_26"];
@@ -2830,7 +2832,6 @@ export interface operations {
                     "application/json": components["schemas"]["ListarMinhasSolicitacoesSaida"];
                 };
             };
-            400: components["responses"]["Falha400_1"];
             401: components["responses"]["Falha401_11"];
             403: components["responses"]["Falha403_17"];
             422: components["responses"]["Falha422_5"];
@@ -2843,7 +2844,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -2864,11 +2868,9 @@ export interface operations {
                     "application/json": components["schemas"]["ConsultarSolicitacaoSaida"];
                 };
             };
-            400: components["responses"]["Falha400_1"];
             401: components["responses"]["Falha401_11"];
             403: components["responses"]["Falha403_17"];
             404: components["responses"]["Falha404_19"];
-            422: components["responses"]["Falha422_5"];
             500: components["responses"]["Falha500_7"];
             503: components["responses"]["Falha503_10"];
         };
@@ -2878,7 +2880,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -2919,7 +2924,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -2960,7 +2968,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3001,7 +3012,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3042,7 +3056,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3083,7 +3100,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3124,7 +3144,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3165,7 +3188,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3206,11 +3232,20 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
-                /** @example 12 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 12
+                 */
                 pendenciaId: string;
-                /** @example 51 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 51
+                 */
                 itemId: string;
             };
             cookie?: never;
@@ -3270,7 +3305,10 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3291,7 +3329,6 @@ export interface operations {
                     "application/json": components["schemas"]["LerConversaSaida"];
                 };
             };
-            400: components["responses"]["Falha400_1"];
             401: components["responses"]["Falha401_11"];
             403: components["responses"]["Falha403_17"];
             404: components["responses"]["Falha404_19"];
@@ -3305,7 +3342,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3346,7 +3386,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3387,7 +3430,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3428,7 +3474,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3469,7 +3518,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3510,7 +3562,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3551,7 +3606,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3592,7 +3650,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3633,7 +3694,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3674,7 +3738,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3715,9 +3782,15 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
-                /** @example 66 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 66
+                 */
                 arquivoId: string;
             };
             cookie?: never;
@@ -3740,11 +3813,9 @@ export interface operations {
                     "image/png": string;
                 };
             };
-            400: components["responses"]["Falha400_1"];
             401: components["responses"]["Falha401_11"];
             403: components["responses"]["Falha403_17"];
             404: components["responses"]["Falha404_19"];
-            422: components["responses"]["Falha422_5"];
             500: components["responses"]["Falha500_7"];
             503: components["responses"]["Falha503_10"];
         };
@@ -3763,7 +3834,10 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
             };
             cookie?: never;
@@ -3784,7 +3858,6 @@ export interface operations {
                     "application/json": components["schemas"]["ConsultarAuditoriaSaida"];
                 };
             };
-            400: components["responses"]["Falha400_1"];
             401: components["responses"]["Falha401_11"];
             403: components["responses"]["Falha403_17"];
             404: components["responses"]["Falha404_19"];
@@ -3798,9 +3871,15 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example 1042 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 1042
+                 */
                 id: string;
-                /** @example 303 */
+                /**
+                 * @description Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.
+                 * @example 303
+                 */
                 eventoId: string;
             };
             cookie?: never;

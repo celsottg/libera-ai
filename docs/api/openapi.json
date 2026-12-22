@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Libera Aí · API completa do MVP",
-    "version": "1.0.2",
-    "description": "Modelagem das 44 operações em 41 caminhos. Contratos e decisões CT-01 a CT-08 aprovados no plano v0.39. Revisão A1 a A6 aprovada na v0.40. Revisão 1.0.2 aprovada na v0.45 com a mensagem opcional ao cliente em S20 (CT-09). Servidor padrão /api/v1. OP1 a OP4 substituem a base por /api e ficam fora do cliente web. O contrato descreve a VPS. Em Docker local a documentação permite testar os métodos autorizados por perfil. Exemplos fictícios e independentes. Antes de enviar dados, obter contexto e CSRF em GET /api/v1/contexto. Textos de negócio em NFC com quebras normalizadas e espaços externos removidos. A API determina o ator e ignora valores derivados nos cálculos do cliente. Nas rotas protegidas, resolver a sessão antes de conferir o CSRF e o vínculo antes de informar estado ou versão. Normalizar antes de validar os limites de texto. Senhas e referências opacas permanecem exatas."
+    "version": "1.0.3",
+    "description": "Modelagem das 44 operações em 41 caminhos. Contratos e decisões CT-01 a CT-08 aprovados no plano v0.39. Revisão A1 a A6 aprovada na v0.40. Revisão 1.0.2 aprovada na v0.45 com a mensagem opcional ao cliente em S20 (CT-09). Revisão 1.0.3 aprovada na v0.48 com A7 a A12 e a correção do exemplo de S28. Servidor padrão /api/v1. OP1 a OP4 substituem a base por /api e ficam fora do cliente web. O contrato descreve a VPS. Em Docker local a documentação permite testar os métodos autorizados por perfil. Exemplos fictícios e independentes. Antes de enviar dados, obter contexto e CSRF em GET /api/v1/contexto. Textos de negócio em NFC com quebras normalizadas e espaços externos removidos. A API determina o ator e ignora valores derivados nos cálculos do cliente. Nas rotas protegidas, resolver a sessão antes de conferir o CSRF e o vínculo antes de informar estado ou versão. Normalizar antes de validar os limites de texto. Senhas e referências opacas permanecem exatas."
   },
   "servers": [
     {
@@ -915,10 +915,11 @@
         "description": "Cliente. multipart/form-data com arquivo e destino, pela chave de intenção inicial e categoria ou pelo item pendente. Uma referência temporária assinada por arquivo, com vencimento em expiraEm e validade inicial de 30 minutos. Arquivo excessivo gera 413, tipo inválido 415, conteúdo inconsistente 422. Limitar a 12 uploads por cliente por minuto. A confirmação não consome essa cota. Limite de 12 envios por cliente por minuto. As partes são campos independentes do formulário. Upload às 12h UTC, prazo inicial de 30 minutos. O destino pendente vem da rodada e do item de S03. Confirmar em S01 ou S14. Até lá, o objeto é privado e temporário.",
         "x-caso": "S12",
         "x-acesso": "Cliente",
-        "x-teste": "Aceitar exatamente 5 MB e rejeitar mais um byte. Um arquivo isolado não resolve a pendência. Uma referência de outro cliente falha.",
+        "x-teste": "Aceitar exatamente 5 MB e rejeitar mais um byte. Um arquivo isolado não resolve a pendência. Uma referência de outro cliente falha. Um 413 do proxy sem JSON é tratado pelo status.",
         "x-regras": [
           "Conferir tamanho, extensão, tipo e conteúdo real. Aceitar PDF, JPEG ou PNG com 1 a 5.000.000 bytes. Limite do corpo no proxy de 6.000.000 bytes.",
-          "Guardar no Storage privado sob identificador único. Assinar a referência com titular, destino, identificador, resumo do conteúdo e prazo. Informar expiraEm com validade inicial configurável de 30 minutos desde o upload. A referência não permite download. Antes de confirmar, permitir substituição e reenvio individual."
+          "Guardar no Storage privado sob identificador único. Assinar a referência com titular, destino, identificador, resumo do conteúdo e prazo. Informar expiraEm com validade inicial configurável de 30 minutos desde o upload. A referência não permite download. Antes de confirmar, permitir substituição e reenvio individual.",
+          "Entre 5.000.001 bytes de arquivo e o limite do proxy, a API responde 413 ARQUIVO_GRANDE em JSON. Acima desse limite, o proxy responde 413 e pode vir sem JSON. O cliente decide pelo status."
         ],
         "x-referencias": "C03 · C05 · D07 · T22 · T24 · S-A · API-05",
         "x-entrada": "Um arquivo por requisição, associado ao titular e à intenção inicial ou ao item pendente.",
@@ -1339,9 +1340,6 @@
               }
             }
           },
-          "400": {
-            "$ref": "#/components/responses/Falha400_1"
-          },
           "401": {
             "$ref": "#/components/responses/Falha401_11"
           },
@@ -1375,7 +1373,7 @@
         "description": "Cliente. Histórico paginado do titular da sessão. A consulta não aceita escolher outro cliente. Um identificador informado pelo navegador não troca o titular. Ordenar por envio e id decrescentes. Página vazia retorna itens vazios e total real. Sem filtro de cliente.",
         "x-caso": "S02",
         "x-acesso": "Cliente",
-        "x-teste": "Dois clientes têm pedidos. A lista do primeiro inclui seu cancelamento e nenhum pedido do segundo.",
+        "x-teste": "Dois clientes têm pedidos. A lista do primeiro inclui seu cancelamento e nenhum pedido do segundo. pagina=0 e tamanho=101 recebem 422.",
         "x-regras": [
           "Buscar apenas pedidos dele, inclusive os encerrados.",
           "Resumir protocolo, data, modalidade, valor e situação. Omitir renda, CPF e risco."
@@ -1451,9 +1449,6 @@
               }
             }
           },
-          "400": {
-            "$ref": "#/components/responses/Falha400_1"
-          },
           "401": {
             "$ref": "#/components/responses/Falha401_11"
           },
@@ -1484,10 +1479,10 @@
             "Sessao": []
           }
         ],
-        "description": "Titular ou responsável atual. Versão, status, pendências, documentos e proposta conforme vínculo. Cronologia pública para o cliente. Somente o responsável recebe risco, dados de análise autorizados e minuta. CPF e rendas mascarados. Outro cliente recebe 404. Analista sem vínculo pode usar a fila, sem detalhes restritos. O servidor escolhe visao. Documentos incluem versões confirmadas em ordem crescente. pendencia representa a rodada aberta. Ausência de conferência vigente ou proposta usa null. Último intervalo e tempo acumulado permitem reconstruir o relógio. Um cliente alheio recebe o mesmo 404 de pedido inexistente. Titular e responsável veem o CPF e as rendas mascarados. rendaComprovadaMascarada é null sem conferência vigente. O titular pode revelar o próprio valor em S26 sem receber o objeto conferencia ou justificativas internas.",
+        "description": "Titular ou responsável atual. Versão, status, pendências, documentos e proposta conforme vínculo. Cronologia pública para o cliente. Somente o responsável recebe risco, dados de análise autorizados e minuta. CPF e rendas mascarados. Outro cliente recebe 404. Analista sem vínculo pode usar a fila, sem detalhes restritos. O servidor escolhe visao. Documentos incluem versões confirmadas em ordem crescente. pendencia representa a rodada aberta. Ausência de conferência vigente ou proposta usa null. tempoAtivoMs já inclui o intervalo aberto até o instante da resposta. ultimoIntervalo informa se a contagem está em curso e identifica a pausa ou a retomada. Um cliente alheio recebe o mesmo 404 de pedido inexistente. Titular e responsável veem o CPF e as rendas mascarados. rendaComprovadaMascarada é null sem conferência vigente. O titular pode revelar o próprio valor em S26 sem receber o objeto conferencia ou justificativas internas.",
         "x-caso": "S03",
         "x-acesso": "Titular ou responsável atual",
-        "x-teste": "Após uma reprovação, o JSON do titular omite a observação interna, o risco e a minuta. Uma consulta vencida não grava cancelamento. Suspender a conferência de renda em S13. Conferir null após S14 e máscara somente após novo S11.",
+        "x-teste": "Após uma reprovação, o JSON do titular omite a observação interna, o risco e a minuta. Uma consulta vencida não grava cancelamento. Suspender a conferência de renda em S13. Conferir null após S14 e máscara somente após novo S11. Com 12 minutos encerrados e um intervalo aberto há 8, tempoAtivoMs é 1200000. O caminho /solicitacoes/abc recebe 404.",
         "x-regras": [
           "Conferir o vínculo e carregar pendências, versões disponíveis, proposta e vencimento. Mascarar os dados pessoais.",
           "O titular recebe apenas a cronologia pública. O objeto conferencia, o risco, a minuta e os detalhes internos da análise são exclusivos do responsável.",
@@ -1503,10 +1498,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -1680,11 +1676,11 @@
                       },
                       "relogio": {
                         "ultimoIntervalo": {
-                          "intervaloId": "45",
-                          "iniciadoEm": "2026-12-17T12:15:00.000Z",
+                          "intervaloId": "46",
+                          "iniciadoEm": "2026-12-17T12:42:00.000Z",
                           "encerradoEm": null
                         },
-                        "tempoAtivoMs": 1800000
+                        "tempoAtivoMs": 1200000
                       },
                       "minuta": {
                         "valorCentavos": 2400000,
@@ -1790,9 +1786,6 @@
               }
             }
           },
-          "400": {
-            "$ref": "#/components/responses/Falha400_1"
-          },
           "401": {
             "$ref": "#/components/responses/Falha401_11"
           },
@@ -1801,9 +1794,6 @@
           },
           "404": {
             "$ref": "#/components/responses/Falha404_19"
-          },
-          "422": {
-            "$ref": "#/components/responses/Falha422_5"
           },
           "500": {
             "$ref": "#/components/responses/Falha500_7"
@@ -1846,10 +1836,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -1973,10 +1964,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -2090,10 +2082,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -2211,10 +2204,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -2330,10 +2324,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -2449,10 +2444,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -2567,10 +2563,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -2692,10 +2689,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -2842,10 +2840,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           },
@@ -2853,10 +2852,11 @@
             "name": "pendenciaId",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "12"
           },
@@ -2864,10 +2864,11 @@
             "name": "itemId",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "51"
           }
@@ -3030,10 +3031,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           },
@@ -3100,9 +3102,6 @@
               }
             }
           },
-          "400": {
-            "$ref": "#/components/responses/Falha400_1"
-          },
           "401": {
             "$ref": "#/components/responses/Falha401_11"
           },
@@ -3154,10 +3153,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -3272,10 +3272,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -3396,10 +3397,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -3519,10 +3521,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -3636,10 +3639,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -3790,10 +3794,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -3905,14 +3910,15 @@
             "Csrf": []
           }
         ],
-        "description": "Cliente titular. Motivo obrigatório em Solicitada, Em análise ou Pendente Documentação. Devolve Cancelada. Em Aprovada, usar recusa. Em Contratada, impedir cancelamento. Registrar o motivo no histórico. Fechar eventual intervalo e cancelar pendência aberta. Sem decisão de crédito. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.",
+        "description": "Cliente titular. Motivo obrigatório em Solicitada, Em análise ou Pendente Documentação. Devolve Cancelada. Em Aprovada, usar recusa. Em Contratada, impedir cancelamento. Registrar o motivo no histórico. Fechar eventual intervalo e cancelar pendência aberta. Sem decisão de crédito. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. A desistência grava o motivo do titular em observacaoAuditoria do evento de cancelamento. O responsável o lê em S28. S03 não o devolve ao titular.",
         "x-caso": "S22",
         "x-acesso": "Cliente titular",
         "x-teste": "Desistir após entrega parcial mantém o item entregue e registra o faltante. Uma confirmação posterior não reabre o pedido.",
         "x-regras": [
           "Revalidar titular e estado. Fechar intervalo e encerrar eventual rodada por cancelamento, preservando as faltas.",
           "Remover a minuta e registrar o motivo, o estado de origem e o autor.",
-          "Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas."
+          "Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.",
+          "A desistência grava o motivo do titular em observacaoAuditoria do evento de cancelamento. O responsável o lê em S28. S03 não o devolve ao titular."
         ],
         "x-referencias": "C07 · RN09 e RN10",
         "x-entrada": "Versão e motivo obrigatório em Solicitada, Em análise ou Pendente Documentação.",
@@ -3924,10 +3930,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -4042,10 +4049,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -4147,7 +4155,7 @@
             "Csrf": []
           }
         ],
-        "description": "Cliente titular. Motivo obrigatório durante a vigência. Devolve Cancelada. Preserva a aprovação nos indicadores. Se a oferta já venceu, aplicar S25 com autoria do Sistema. Não substituir uma resposta já confirmada. Se a oferta ainda estiver aberta, no vencimento usar S25 com autoria do Sistema antes de retornar 409. A recusa válida registra o motivo do titular. Com vínculo e campos válidos, priorizar PROPOSTA_VENCIDA mesmo com versão antiga se a proposta vencer ainda aberta ou se já foi cancelada por expiração. Identificar pelo evento de cancelamento do Sistema, sem interpretar texto. Sob bloqueio, usar o relógio do servidor. Confirmar S25 somente se ainda aberta e vencida, antes de devolver 409. Outro desfecho ou estado incompatível gera ESTADO_INVALIDO. Só na oferta vigente conferir versão e regras restantes. Reler S03 após conflito. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.",
+        "description": "Cliente titular. Motivo obrigatório durante a vigência. Devolve Cancelada. Preserva a aprovação nos indicadores. Se a oferta já venceu, aplicar S25 com autoria do Sistema. Não substituir uma resposta já confirmada. Se a oferta ainda estiver aberta, no vencimento usar S25 com autoria do Sistema antes de retornar 409. A recusa válida registra o motivo do titular. Com vínculo e campos válidos, priorizar PROPOSTA_VENCIDA mesmo com versão antiga se a proposta vencer ainda aberta ou se já foi cancelada por expiração. Identificar pelo evento de cancelamento do Sistema, sem interpretar texto. Sob bloqueio, usar o relógio do servidor. Confirmar S25 somente se ainda aberta e vencida, antes de devolver 409. Outro desfecho ou estado incompatível gera ESTADO_INVALIDO. Só na oferta vigente conferir versão e regras restantes. Reler S03 após conflito. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. A recusa grava o motivo do titular em observacaoAuditoria do evento de cancelamento. O responsável o lê em S28. S03 não o devolve ao titular.",
         "x-caso": "S24",
         "x-acesso": "Cliente titular",
         "x-teste": "Recusar a oferta de R$ 24 mil mantém os R$ 24 mil no volume aprovado e uma aprovação na taxa. Concorrer com S25 nos dois ordenamentos. Esperar um evento e o mesmo 409 PROPOSTA_VENCIDA. Após aceite ou recusa anterior, esperar 409 ESTADO_INVALIDO.",
@@ -4155,7 +4163,8 @@
           "Com vínculo e campos válidos, priorizar PROPOSTA_VENCIDA mesmo com versão antiga se a proposta vencer ainda aberta ou se já foi cancelada por expiração. Identificar pelo evento de cancelamento do Sistema, sem interpretar texto. Sob bloqueio, usar o relógio do servidor. Confirmar S25 somente se ainda aberta e vencida, antes de devolver 409. Outro desfecho ou estado incompatível gera ESTADO_INVALIDO. Só na oferta vigente conferir versão e regras restantes. Reler S03 após conflito.",
           "Conferir titular, prazo e estado no momento da escrita.",
           "Cancelar com autoria do titular e motivo da recusa. Preservar a decisão da instituição e o valor aprovado.",
-          "Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas."
+          "Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.",
+          "A recusa grava o motivo do titular em observacaoAuditoria do evento de cancelamento. O responsável o lê em S28. S03 não o devolve ao titular."
         ],
         "x-referencias": "C06 · C07 · D15 · D16",
         "x-entrada": "Pedido aprovado, versão, oferta vigente e motivo não vazio.",
@@ -4167,10 +4176,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -4291,10 +4301,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           }
@@ -4429,10 +4440,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           },
@@ -4440,10 +4452,11 @@
             "name": "arquivoId",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "66"
           }
@@ -4485,9 +4498,6 @@
               }
             }
           },
-          "400": {
-            "$ref": "#/components/responses/Falha400_1"
-          },
           "401": {
             "$ref": "#/components/responses/Falha401_11"
           },
@@ -4496,9 +4506,6 @@
           },
           "404": {
             "$ref": "#/components/responses/Falha404_19"
-          },
-          "422": {
-            "$ref": "#/components/responses/Falha422_5"
           },
           "500": {
             "$ref": "#/components/responses/Falha500_7"
@@ -4521,13 +4528,14 @@
             "Sessao": []
           }
         ],
-        "description": "Responsável atual. Eventos paginados por sequência. Atribuições em trilha separada, com paginação própria. A consulta permanece disponível ao responsável após o encerramento. Outro analista não vê a trilha completa. Sem responsável disponível em pedido encerrado, avaliar S31. pagina e tamanho se aplicam a eventos em sequência crescente. paginaAtribuicoes e tamanhoAtribuicoes controlam a outra trilha por horário e id crescentes. Retificação tem estados nulos. Decisão ausente é null. Autor Sistema tem perfil nulo.",
+        "description": "Responsável atual. Eventos paginados por sequência. Atribuições em trilha separada, com paginação própria. A consulta permanece disponível ao responsável após o encerramento. Outro analista não vê a trilha completa. Sem responsável disponível em pedido encerrado, avaliar S31. pagina e tamanho se aplicam a eventos em sequência crescente. paginaAtribuicoes e tamanhoAtribuicoes controlam a outra trilha por horário e id crescentes. Retificação tem estados nulos. Decisão ausente é null. Autor Sistema tem perfil nulo. No cancelamento pelo titular, observacaoAuditoria traz o motivo informado em S22 ou S24, com o cliente como autor. Na aprovação é null, porque S20 não recebe observação interna.",
         "x-caso": "S28",
         "x-acesso": "Responsável atual",
-        "x-teste": "Transferir não inclui evento de status. Mostrar a troca nas atribuições e manter a sequência original.",
+        "x-teste": "Transferir não inclui evento de status. Mostrar a troca nas atribuições e manter a sequência original. Após a desistência, o responsável lê o motivo do cliente na observação.",
         "x-regras": [
           "Conferir o responsável atual e ler criação, transições e retificações por sequência.",
-          "Exibir autor, data, hora, origem, destino, observação e mensagem pública quando presentes. Apresentar atribuições em trilha própria."
+          "Exibir autor, data, hora, origem, destino, observação e mensagem pública quando presentes. Apresentar atribuições em trilha própria.",
+          "No cancelamento pelo titular, observacaoAuditoria traz o motivo informado em S22 ou S24, com o cliente como autor. Na aprovação é null, porque S20 não recebe observação interna."
         ],
         "x-referencias": "A03 · A05 · RN09 · D16",
         "x-entrada": "Pedido ativo ou encerrado sob responsabilidade do analista.",
@@ -4539,10 +4547,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           },
@@ -4658,7 +4667,7 @@
                             "tipoAutor": "USUARIO",
                             "perfilAutor": "ANALISTA",
                             "versaoPedido": 8,
-                            "observacaoAuditoria": "Identidade e renda conferidas.",
+                            "observacaoAuditoria": null,
                             "mensagemAoCliente": null
                           }
                         ],
@@ -4695,13 +4704,86 @@
                         ]
                       }
                     }
+                  },
+                  "desistencia": {
+                    "value": {
+                      "eventos": {
+                        "itens": [
+                          {
+                            "eventoId": "301",
+                            "sequencia": 1,
+                            "tipo": "CRIACAO",
+                            "originalId": null,
+                            "statusAnterior": null,
+                            "novoStatus": "SOLICITADA",
+                            "ocorridoEm": "2026-12-17T12:05:00.000Z",
+                            "autor": "Luísa Exemplo",
+                            "tipoAutor": "USUARIO",
+                            "perfilAutor": "CLIENTE",
+                            "versaoPedido": 1,
+                            "observacaoAuditoria": null,
+                            "mensagemAoCliente": null
+                          },
+                          {
+                            "eventoId": "302",
+                            "sequencia": 2,
+                            "tipo": "TRANSICAO",
+                            "originalId": null,
+                            "statusAnterior": "SOLICITADA",
+                            "novoStatus": "EM_ANALISE",
+                            "ocorridoEm": "2026-12-17T12:15:00.000Z",
+                            "autor": "Ana Exemplo",
+                            "tipoAutor": "USUARIO",
+                            "perfilAutor": "ANALISTA",
+                            "versaoPedido": 3,
+                            "observacaoAuditoria": null,
+                            "mensagemAoCliente": null
+                          },
+                          {
+                            "eventoId": "303",
+                            "sequencia": 3,
+                            "tipo": "TRANSICAO",
+                            "originalId": null,
+                            "statusAnterior": "EM_ANALISE",
+                            "novoStatus": "CANCELADA",
+                            "ocorridoEm": "2026-12-17T13:00:00.000Z",
+                            "autor": "Luísa Exemplo",
+                            "tipoAutor": "USUARIO",
+                            "perfilAutor": "CLIENTE",
+                            "versaoPedido": 8,
+                            "observacaoAuditoria": "Decidi adiar o projeto.",
+                            "mensagemAoCliente": null
+                          }
+                        ],
+                        "pagina": 1,
+                        "tamanho": 20,
+                        "total": 3
+                      },
+                      "atribuicoes": {
+                        "itens": [
+                          {
+                            "id": "91",
+                            "origem": null,
+                            "destino": {
+                              "id": "9",
+                              "nome": "Ana Exemplo"
+                            },
+                            "autor": "Ana Exemplo",
+                            "motivo": null,
+                            "atribuidaEm": "2026-12-17T12:10:00.000Z",
+                            "versao": 2
+                          }
+                        ],
+                        "pagina": 1,
+                        "tamanho": 20,
+                        "total": 1
+                      },
+                      "decisao": null
+                    }
                   }
                 }
               }
             }
-          },
-          "400": {
-            "$ref": "#/components/responses/Falha400_1"
           },
           "401": {
             "$ref": "#/components/responses/Falha401_11"
@@ -4756,10 +4838,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "1042"
           },
@@ -4767,10 +4850,11 @@
             "name": "eventoId",
             "in": "path",
             "required": true,
+            "description": "Um ID inválido no caminho recebe 404 NAO_ENCONTRADO, como um recurso inexistente.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "example": "303"
           }
@@ -6060,8 +6144,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "perfil": {
             "type": "string",
@@ -6447,18 +6531,18 @@
           },
           "solicitacaoId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "pendenciaId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "itemId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "arquivo": {
             "type": "string",
@@ -6644,8 +6728,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "status": {
             "type": "string",
@@ -6711,8 +6795,8 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "pattern": "^[1-9][0-9]{0,18}$",
-                  "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+                  "pattern": "^[1-9][0-9]{0,17}$",
+                  "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
                 },
                 "status": {
                   "type": "string",
@@ -6784,8 +6868,8 @@
         "properties": {
           "arquivoId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "tipoMime": {
             "type": "string",
@@ -6818,8 +6902,8 @@
         "properties": {
           "versaoDocumentoId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "numero": {
             "type": "integer",
@@ -6862,8 +6946,8 @@
         "properties": {
           "documentoId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "categoria": {
             "type": "string",
@@ -6902,13 +6986,13 @@
         "properties": {
           "itemId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "documentoId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "categoria": {
             "type": "string",
@@ -6945,8 +7029,8 @@
         "properties": {
           "pendenciaId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "itens": {
             "type": "array",
@@ -6968,8 +7052,8 @@
         "properties": {
           "intervaloId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "iniciadoEm": {
             "type": "string",
@@ -7010,7 +7094,8 @@
           },
           "tempoAtivoMs": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Total trabalhado até o instante da resposta, em milissegundos, pelo relógio do servidor. Soma os intervalos encerrados e o intervalo aberto, se houver. O cliente conta a partir desse valor, sem somar o intervalo aberto outra vez."
           }
         }
       },
@@ -7071,8 +7156,8 @@
           },
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "status": {
             "type": "string",
@@ -7261,8 +7346,8 @@
           },
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "status": {
             "type": "string",
@@ -7405,8 +7490,8 @@
                 "properties": {
                   "versaoDocumentoId": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{0,18}$",
-                    "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+                    "pattern": "^[1-9][0-9]{0,17}$",
+                    "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
                   },
                   "conferidaEm": {
                     "type": "string",
@@ -7458,8 +7543,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "nome": {
             "type": "string",
@@ -7499,8 +7584,8 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "pattern": "^[1-9][0-9]{0,18}$",
-                  "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+                  "pattern": "^[1-9][0-9]{0,17}$",
+                  "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
                 },
                 "status": {
                   "type": "string",
@@ -7602,8 +7687,8 @@
           },
           "analistaId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           }
         }
       },
@@ -7619,8 +7704,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versao": {
             "type": "integer",
@@ -7649,8 +7734,8 @@
           },
           "analistaId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           }
         }
       },
@@ -7665,8 +7750,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versao": {
             "type": "integer",
@@ -7702,8 +7787,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versao": {
             "type": "integer",
@@ -7727,8 +7812,8 @@
         "properties": {
           "intervaloId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           }
         }
       },
@@ -7745,7 +7830,8 @@
           },
           "tempoAtivoMs": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Total trabalhado até o instante da resposta, em milissegundos, pelo relógio do servidor. Soma os intervalos encerrados e o intervalo aberto, se houver. O cliente conta a partir desse valor, sem somar o intervalo aberto outra vez."
           }
         }
       },
@@ -7758,7 +7844,7 @@
         "properties": {
           "intervaloId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
+            "pattern": "^[1-9][0-9]{0,17}$",
             "description": "Último intervalo encerrado."
           }
         }
@@ -7776,7 +7862,8 @@
           },
           "tempoAtivoMs": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Total trabalhado até o instante da resposta, em milissegundos, pelo relógio do servidor. Soma os intervalos encerrados e o intervalo aberto, se houver. O cliente conta a partir desse valor, sem somar o intervalo aberto outra vez."
           }
         }
       },
@@ -7813,8 +7900,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versao": {
             "type": "integer",
@@ -7845,8 +7932,8 @@
           },
           "versaoDocumentoId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "rendaComprovadaCentavos": {
             "type": "integer",
@@ -7886,8 +7973,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versao": {
             "type": "integer",
@@ -7904,8 +7991,8 @@
             "properties": {
               "versaoDocumentoId": {
                 "type": "string",
-                "pattern": "^[1-9][0-9]{0,18}$",
-                "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+                "pattern": "^[1-9][0-9]{0,17}$",
+                "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
               },
               "conferidaEm": {
                 "type": "string",
@@ -7960,8 +8047,8 @@
                     },
                     "documentoId": {
                       "type": "string",
-                      "pattern": "^[1-9][0-9]{0,18}$",
-                      "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+                      "pattern": "^[1-9][0-9]{0,17}$",
+                      "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
                     },
                     "instrucao": {
                       "type": "string",
@@ -8055,8 +8142,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versao": {
             "type": "integer",
@@ -8118,13 +8205,13 @@
         "properties": {
           "itemId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versaoDocumentoId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "status": {
             "type": "string",
@@ -8164,8 +8251,8 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "pattern": "^[1-9][0-9]{0,18}$",
-                  "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+                  "pattern": "^[1-9][0-9]{0,17}$",
+                  "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
                 },
                 "autor": {
                   "type": "string",
@@ -8251,8 +8338,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "autor": {
             "type": "string",
@@ -8410,8 +8497,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versao": {
             "type": "integer",
@@ -8446,8 +8533,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versao": {
             "type": "integer",
@@ -8492,8 +8579,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "minItems": 2,
             "uniqueItems": true
@@ -8531,8 +8618,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versao": {
             "type": "integer",
@@ -8607,8 +8694,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{0,18}$",
-              "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
             },
             "minItems": 0,
             "uniqueItems": true
@@ -8640,8 +8727,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versao": {
             "type": "integer",
@@ -8697,8 +8784,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versao": {
             "type": "integer",
@@ -8734,8 +8821,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versao": {
             "type": "integer",
@@ -8791,8 +8878,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "versao": {
             "type": "integer",
@@ -8903,8 +8990,8 @@
         "properties": {
           "eventoId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "sequencia": {
             "type": "integer",
@@ -8922,8 +9009,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^[1-9][0-9]{0,18}$",
-                "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+                "pattern": "^[1-9][0-9]{0,17}$",
+                "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
               },
               {
                 "type": "null"
@@ -9100,8 +9187,8 @@
                   "properties": {
                     "id": {
                       "type": "string",
-                      "pattern": "^[1-9][0-9]{0,18}$",
-                      "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+                      "pattern": "^[1-9][0-9]{0,17}$",
+                      "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
                     },
                     "origem": {
                       "anyOf": [
@@ -9177,8 +9264,8 @@
                 "properties": {
                   "eventoId": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{0,18}$",
-                    "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+                    "pattern": "^[1-9][0-9]{0,17}$",
+                    "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
                   },
                   "risco": {
                     "anyOf": [
@@ -9202,8 +9289,8 @@
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "pattern": "^[1-9][0-9]{0,18}$",
-                      "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+                      "pattern": "^[1-9][0-9]{0,17}$",
+                      "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
                     },
                     "minItems": 0,
                     "uniqueItems": true
@@ -9259,8 +9346,8 @@
         "properties": {
           "eventoId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "tipo": {
             "type": "string",
@@ -9268,8 +9355,8 @@
           },
           "originalId": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
           },
           "sequencia": {
             "type": "integer",
@@ -9441,8 +9528,8 @@
                 "properties": {
                   "id": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{0,18}$",
-                    "description": "ID local em texto decimal positivo, dentro da faixa bigint."
+                    "pattern": "^[1-9][0-9]{0,17}$",
+                    "description": "ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint."
                   },
                   "perfil": {
                     "type": "string",
@@ -10516,7 +10603,7 @@
         }
       },
       "Falha413_21": {
-        "description": "ARQUIVO_GRANDE",
+        "description": "ARQUIVO_GRANDE. Acima de 6.000.000 bytes no corpo, o proxy recusa o envio antes da API e a resposta pode vir sem JSON e sem estes cabeçalhos. Decidir pelo status 413.",
         "content": {
           "application/json": {
             "schema": {
@@ -11836,6 +11923,7 @@
     "Em rotas protegidas, sessão ausente, revogada ou expirada resulta em 401 SESSAO_INVALIDA antes de CSRF. Indisponibilidade ao resolver sessão resulta em 503. AP1, ID08 e as escritas exclusivas de visitante seguem suas regras próprias.",
     "Verificar origem e CSRF nas escritas. Em 403 CSRF_INVALIDO, consultar AP1 sem repetir a escrita. Conferir perfil e vínculo antes de revelar fatos do recurso. Outro titular recebe 404, analista sem vínculo obrigatório recebe 403.",
     "Normalizar e validar campos antes dos conflitos de negócio. Repetição idêntica confirmada em S01 e S14 tem prioridade sobre as condições mutáveis.",
+    "ID inválido no caminho resulta em 404 NAO_ENCONTRADO na conferência de acesso, inclusive nas escritas. Parâmetro de consulta inválido resulta em 422 CAMPO_INVALIDO, exceto o período de IN01, que usa PERIODO_INVALIDO. ID inválido no corpo resulta em 422. Usar 400 somente para corpo malformado.",
     "Após acesso e validação, aplicar as prioridades específicas dos conflitos de estado e versão, depois as regras de negócio. Na gravação, revalidar autorização, estado e versão aplicável sob bloqueio. Não reenviar decisões automaticamente."
   ]
 }

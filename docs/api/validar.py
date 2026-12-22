@@ -1,6 +1,7 @@
 """Valida os 44 contratos e seus exemplos. Nenhuma requisição é enviada."""
 from collections import Counter
 from copy import deepcopy
+from datetime import datetime
 import json
 import unicodedata
 import yaml
@@ -306,6 +307,108 @@ for case, field, minimum in [("ID01", "senha", 15), ("ID04", "senha", 1),
         aceita = OAS31Validator(prop).is_valid(value) and len(value.encode("utf-8")) <= prop["x-maxBytesUtf8"]
         requisito("A6", aceita == valid, (case, field, len(value)))
     requisito("A6", "CAMPO_INVALIDO" in codigos(case, "422"), case)
+
+# A7 a A12 e S28 · decisões do ticket P1, contrato 1.0.3.
+def instante(texto):
+    return datetime.fromisoformat(texto.replace("Z", "+00:00"))
+
+
+def duracao_ms(inicio, fim):
+    return int((instante(fim) - instante(inicio)).total_seconds() * 1000)
+
+
+def textos(case):
+    return " ".join([ops[case]["description"], *ops[case]["x-regras"]])
+
+
+requisito("1.0.3", spec["info"]["version"] == "1.0.3", "versão")
+
+# A7 · o total é calculado no servidor e já inclui o intervalo aberto.
+for name in ("Relogio", "PausarAnaliseSaida", "RetomarAnaliseSaida"):
+    texto = schemas[name]["properties"]["tempoAtivoMs"].get("description", "")
+    requisito("A7", "instante da resposta" in texto and "intervalo aberto" in texto, name)
+primeiro = success("S08", "padrao")
+fechado = duracao_ms(primeiro["intervalo"]["iniciadoEm"], primeiro["intervalo"]["encerradoEm"])
+requisito("A7", primeiro["tempoAtivoMs"] == fechado == 720_000, "S08")
+requisito("A7", success("S09", "padrao")["tempoAtivoMs"] == fechado, "S09 no instante da retomada")
+relogio = success("S03", "responsavel")["relogio"]
+requisito("A7", relogio["ultimoIntervalo"] == success("S09", "padrao")["intervalo"], "S03 continua S09")
+lido_em = "2026-12-17T12:50:00.000Z"
+requisito("A7", relogio["tempoAtivoMs"] ==
+          fechado + duracao_ms(relogio["ultimoIntervalo"]["iniciadoEm"], lido_em) == 1_200_000, "S03")
+
+# A8 · o motivo do titular aparece somente na trilha interna.
+for case in ("S22", "S24", "S28"):
+    requisito("A8", "observacaoAuditoria" in textos(case) and "motivo" in textos(case), case)
+desistencia = success("S28", "desistencia")
+evento = desistencia["eventos"]["itens"][-1]
+pedido = ops["S22"]["requestBody"]["content"]["application/json"]["examples"]["padrao"]["value"]
+requisito("A8", evento["observacaoAuditoria"] == pedido["motivo"], "motivo de S22")
+requisito("A8", (evento["novoStatus"], evento["tipoAutor"], evento["perfilAutor"]) ==
+          ("CANCELADA", "USUARIO", "CLIENTE"), "autoria")
+requisito("A8", evento["versaoPedido"] == success("S22", "padrao")["versao"], "versão")
+requisito("A8", evento["mensagemAoCliente"] is None and desistencia["decisao"] is None, "sem decisão")
+mutate("S03", lambda d: d["cronologia"][-1].update(observacaoAuditoria="Teste"), "200", "titular")
+
+# A9 · até 18 dígitos, sempre dentro da faixa bigint.
+PADRAO_ID = "^[1-9][0-9]{0,17}$"
+
+
+def esquemas_de_id(node):
+    if isinstance(node, dict):
+        if str(node.get("pattern", "")).startswith("^[1-9][0-9]"):
+            yield node
+        for child in node.values():
+            yield from esquemas_de_id(child)
+    elif isinstance(node, list):
+        for child in node:
+            yield from esquemas_de_id(child)
+
+
+ids = list(esquemas_de_id({"paths": spec["paths"], "components": spec["components"]}))
+requisito("A9", len(ids) == 80 and {item["pattern"] for item in ids} == {PADRAO_ID}, "padrão único")
+requisito("A9", "[0-9]{0,18}" not in json.dumps(spec), "padrão anterior")
+for raw, valid in [("1", True), ("1042", True), ("9" * 18, True), ("1" + "0" * 18, False),
+                   ("9223372036854775807", False), ("9" * 19, False), ("0", False),
+                   ("01", False), ("-1", False), ("1.0", False), ("abc", False), ("", False)]:
+    check(ids[0], raw, "A9", valid)
+requisito("A9", int("9" * 18) <= 2**63 - 1, "bigint")
+
+# A10 · 404 para ID no caminho, 422 para consulta, 400 somente com corpo.
+for case, op in ops.items():
+    parametros = op.get("parameters", [])
+    no_caminho = [p for p in parametros if p["in"] == "path"]
+    na_consulta = [p for p in parametros if p["in"] == "query"]
+    for param in no_caminho:
+        requisito("A10", param["schema"]["pattern"] == PADRAO_ID and
+                  "404 NAO_ENCONTRADO" in param.get("description", ""), (case, param["name"]))
+    if no_caminho:
+        requisito("A10", codigos(case, "404") == {"NAO_ENCONTRADO"}, case)
+    if "requestBody" not in op:
+        requisito("A10", "400" not in op["responses"], case)
+        requisito("A10", ("422" in op["responses"]) == bool(na_consulta), case)
+for case in ("S02", "S04", "S15", "S28"):
+    requisito("A10", "CAMPO_INVALIDO" in codigos(case, "422"), case)
+requisito("A10", resolve(ops["IN01"]["responses"]["422"])["content"]["application/json"]["schema"]
+          ["allOf"][1]["properties"]["codigo"]["const"] == "PERIODO_INVALIDO", "IN01")
+for param in ops["S02"]["parameters"]:
+    check(param["schema"], 0, "A10", valid=False)
+    check(param["schema"], 101, "A10", valid=param["name"] == "pagina")
+precedencia = " ".join(spec["x-precedencia"])
+requisito("A10", "404 NAO_ENCONTRADO" in precedencia and "422 CAMPO_INVALIDO" in precedencia, "precedência")
+
+# A11 · o proxy pode recusar o corpo antes da API.
+recusa = resolve(ops["S12"]["responses"]["413"])
+requisito("A11", codigos("S12", "413") == {"ARQUIVO_GRANDE"}, "resposta da API")
+requisito("A11", all(t in recusa["description"] for t in ("ARQUIVO_GRANDE", "proxy", "sem JSON", "status")), "descrição")
+requisito("A11", "sem JSON" in textos("S12"), "regra")
+
+# S28 · S20 não recebe observação interna, então a aprovação não a exibe.
+requisito("S28", "observacaoAuditoria" not in entrada("S20"), "entrada")
+for name in ops["S28"]["responses"]["200"]["content"]["application/json"]["examples"]:
+    for evento in success("S28", name)["eventos"]["itens"]:
+        if evento["novoStatus"] == "APROVADA":
+            requisito("S28", evento["observacaoAuditoria"] is None, name)
 
 print(f"OpenAPI válido · {len(ops)} operações em {len(spec['paths'])} caminhos")
 print(dict(counts))
