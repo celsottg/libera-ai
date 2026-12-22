@@ -1,0 +1,23 @@
+name: ${LIBERA_PROJECT:-libera-ai}-front
+services:
+  front:
+    image: localhost/${LIBERA_PROJECT:-libera-ai}-front:dev
+    build:
+      context: ../../..
+      dockerfile: infra/docker/front/Dockerfile
+    restart: unless-stopped
+    environment:
+      NGINX_ENTRYPOINT_LOCAL_RESOLVERS: '1'
+    ports:
+      - '127.0.0.1:${LIBERA_WEB_PORT:-8080}:80'
+    healthcheck:
+      test: [CMD, wget, -qO, /dev/null, 'http://127.0.0.1/']
+      interval: 3s
+      timeout: 4s
+      retries: 20
+    networks: [edge]
+
+networks:
+  edge:
+    name: ${LIBERA_PROJECT:-libera-ai}-edge
+    external: true

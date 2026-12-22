@@ -1,0 +1,17 @@
+.git
+**/node_modules
+**/dist
+**/coverage
+**/generated
+**/.env
+**/.env.*
+**/*.dump
+**/*.backup
+**/*.sql.gz
+**/*.tar
+**/*.tar.gz
+docs
+tests
+**/dumps
+**/uploads
+**/comprovantes

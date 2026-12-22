@@ -1,0 +1,56 @@
+name: ${LIBERA_PROJECT:-libera-ai}-back
+services:
+  api:
+    image: localhost/${LIBERA_PROJECT:-libera-ai}-api:dev
+    build:
+      context: ../../..
+      dockerfile: infra/docker/back/Dockerfile
+      target: api
+    restart: unless-stopped
+    environment:
+      API_DATABASE_URL: ${API_DATABASE_URL:?execute pnpm dev:up}
+      SUPABASE_URL: http://gateway:8000
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then(r => { if (r.status >= 500) process.exitCode = 1 })"
+      interval: 3s
+      timeout: 4s
+      retries: 20
+    networks: [edge, private]
+
+  migrate:
+    image: localhost/${LIBERA_PROJECT:-libera-ai}-db-tools:dev
+    build:
+      context: ../../..
+      dockerfile: infra/docker/back/Dockerfile
+      target: db-tools
+    profiles: [tools]
+    command: [pnpm, db:migrate]
+    environment:
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?execute pnpm dev:up}
+    networks: [private]
+
+  seed:
+    image: localhost/${LIBERA_PROJECT:-libera-ai}-db-tools:dev
+    profiles: [tools]
+    command: [pnpm, db:seed]
+    environment:
+      SEED_DATABASE_URL: ${SEED_DATABASE_URL:?execute pnpm dev:up}
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      DEMO_RECOVERY_ANSWER: ${DEMO_RECOVERY_ANSWER:-}
+      SUPABASE_URL: http://gateway:8000
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+    networks: [private]
+
+networks:
+  private:
+    name: ${LIBERA_PROJECT:-libera-ai}-private
+    external: true
+  edge:
+    name: ${LIBERA_PROJECT:-libera-ai}-edge
+    external: true

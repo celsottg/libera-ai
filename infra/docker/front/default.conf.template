@@ -1,0 +1,21 @@
+upstream libera_api {
+    zone libera_api 64k;
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+    server api:3000 resolve;
+}
+
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+    client_max_body_size 6000000;
+
+    location /api/ {
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_pass http://libera_api;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

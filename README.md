@@ -2,7 +2,7 @@
 
 Plataforma acadêmica de simulação, solicitação e análise de crédito desenvolvida como projeto de pós-graduação da FIAP.
 
-**Plano aprovado · v0.47.** Este documento descreve o comportamento aprovado para o MVP. A T01 fornece o monorepo, o cliente HTTP tipado e as verificações de qualidade. Use apenas contas, respostas e documentos fictícios.
+**Plano aprovado · v0.47.** Este documento descreve o comportamento aprovado para o MVP. O repositório inclui o monorepo, o cliente HTTP tipado, as verificações de qualidade e o ambiente Docker local. Use apenas contas, respostas e documentos fictícios.
 
 ## Desenvolvimento local
 
@@ -12,6 +12,37 @@ Use Node.js 24 e pnpm 10.34.10. Consulte [a versão de Node](.node-version) e [a
 npm install -g pnpm@10.34.10
 pnpm install --frozen-lockfile
 ```
+
+### Ambiente completo com Docker
+
+Com Docker e o plugin Compose em execução, rode na raiz:
+
+```sh
+pnpm dev:up
+```
+
+O comando gera os segredos locais em `infra/docker/.env` com permissão `0600`, prepara as redes locais, inicia o PostgreSQL, Auth e Storage, aplica as migrações, cria os exemplos fictícios e sobe a API e a web. Acesse [127.0.0.1:8080](http://127.0.0.1:8080). O proxy encaminha `/api/` para o NestJS, que responde 404 enquanto as rotas estiverem pendentes. Só a web publica uma porta, limitada à interface de loopback. A web e a API compartilham a rede de entrada. O Supabase fica em uma rede interna separada, à qual só a API e as tarefas de banco se conectam.
+
+O catálogo começa com Crédito pessoal, Consignado e Financiamento de veículos. A carga cria `cliente@example.test`, `analista1@example.test` e `analista2@example.test` no Supabase Auth. A senha inicial local é `DEMO_PASSWORD` no arquivo gerado. A resposta fictícia do cliente à pergunta sobre o primeiro animal é `DEMO_RECOVERY_ANSWER`, gerada por instalação no mesmo arquivo. O banco guarda somente seu hash Argon2id com sal individual. Os analistas começam com a pergunta pendente. O bucket `comprovantes` é privado. Repetir `pnpm dev:up` mantém os dados, as identidades e os segredos existentes. Se o nome, a taxa ou a vigência de uma versão inicial estiverem divergentes no banco, a carga interrompe e preserva a linha para conferência.
+
+- `pnpm dev:down` encerra os três projetos locais e mantém os volumes.
+- `pnpm dev:down --volumes` também remove, de forma definitiva, os volumes de banco e Storage dessa instalação.
+- Para uma instância paralela, informe um `LIBERA_PROJECT` exclusivo, uma `LIBERA_WEB_PORT` livre e um `LIBERA_ENV_FILE` em diretório já existente. Dentro do checkout, use um nome `.env` ou `.env.*` para o arquivo de segredos. Use os mesmos valores ao encerrar. Consulte [as opções locais](.env.example).
+- Com Podman rootless, aponte `DOCKER_HOST` para o socket compatível em execução e use `LIBERA_BUILD_ENGINE=podman` para construir as imagens.
+
+Conserve o arquivo de ambiente junto da instalação. Se o arquivo estiver ausente ou incompleto, restaure o original pelo mesmo caminho antes de subir novamente. Os volumes existentes dependem das credenciais e chaves originais. Mantenha a permissão `0600` em POSIX. Se a permissão estiver aberta, corrija-a com `chmod 600` no arquivo. Use `dev:down --volumes` somente quando quiser descartar a instalação e seus dados.
+
+Em caso de falha, `dev:up` informa a etapa, o resultado do comando e, quando disponíveis, o estado e a saúde dos serviços. Mantenha privados os logs internos do PostgreSQL, inclusive os da inicialização da imagem Supabase.
+
+### Migrações e carga
+
+O esquema de aplicação e as migrações estão em [apps/api/prisma](apps/api/prisma). A tarefa temporária `migrate` executa `prisma migrate deploy` com `libera_migrador` e `MIGRATION_DATABASE_URL`. Para reaplicar as migrações e a carga no ambiente local, rode `pnpm dev:up`. Para um banco descartável preparado separadamente, `pnpm db:migrate` lê `MIGRATION_DATABASE_URL` com `?schema=app` e espera o provisionamento de [papéis e extensão](infra/docker/supabase/provision.sql).
+
+A tarefa `seed` recebe `SEED_DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DEMO_PASSWORD` e `DEMO_RECOVERY_ANSWER`. Seu papel PostgreSQL, `libera_seed`, pode inserir dados de demonstração nas tabelas de usuários e modalidades. A API executa com `libera_api` e recebe apenas `API_DATABASE_URL` para o banco.
+
+Para alterar o modelo, gere a diferença entre o esquema anterior e o novo com `prisma migrate diff`, revise as alterações e o SQL complementar e versione a migração. Valide a sequência numa base descartável. Consulte [o ensaio do modelo físico](docs/arquitetura/prisma/README.md) para o fluxo adotado e [as evidências da T02](docs/desenvolvimento/t02.md) para os cenários testados.
+
+### Executar web e API sem contêineres
 
 Abra dois terminais na raiz para iniciar as aplicações.
 
@@ -29,10 +60,14 @@ A web abre em [localhost:5173](http://localhost:5173). O Vite encaminha `/api` p
 | `pnpm format:check`        | Conferência do Prettier. Use `pnpm format` para aplicar o estilo                 |
 | `pnpm test`                | Testes de fronteira no Node.js, cliente, Jest/Supertest e Vitest/Testing Library |
 | `pnpm test:boundaries`     | Casos permitidos e proibidos executados pelo ESLint                              |
+| `pnpm test:integration`    | PostgreSQL isolado com Testcontainers e migrações versionadas                    |
+| `pnpm test:acceptance`     | Build Docker e duas subidas com PostgreSQL, Auth e Storage reais                 |
 | `pnpm test:coverage`       | Testes das aplicações e relatórios em `apps/*/coverage/lcov.info`                |
 | `pnpm build`               | Builds NestJS e Vite em `apps/*/dist/`                                           |
 | `pnpm api-client:generate` | Atualiza os tipos do cliente após editar o contrato JSON                         |
 | `pnpm api-client:check`    | Confere os tipos e a impressão digital do JSON sem gravar arquivos               |
+
+A integração e o aceite precisam de Docker. Com Podman rootless, use também `TESTCONTAINERS_RYUK_DISABLED=true` na integração e `LIBERA_BUILD_ENGINE=podman` no aceite. Os testes removem os recursos que criam.
 
 Fora de `shared/api`, a regra de arquitetura detecta usos de `fetch` global, incluindo acesso por propriedade, desestruturação e aliases declarados com `const` diretamente a partir de objetos globais. Na revisão de código, confira também `XMLHttpRequest`, `navigator.sendBeacon` e aliases indiretos.
 
@@ -101,7 +136,7 @@ O cliente pode manter mais de uma solicitação. O limite de 30% considera a mai
 
 ## Arquitetura planejada
 
-O monorepo usa pnpm Workspaces. O plano prevê três projetos Docker Compose independentes. O desenvolvimento segue TDD e Clean Architecture.
+O monorepo usa pnpm Workspaces e três projetos Docker Compose independentes. O desenvolvimento segue TDD e Clean Architecture.
 
 - `apps/web` terá a interface em React, TypeScript e Vite.
 - `apps/api` terá a API modular em NestJS, o acesso ao PostgreSQL com Prisma e a integração privada com Supabase Auth e Storage.
@@ -238,7 +273,7 @@ O esquema privado `app` usa nomes em português em `snake_case` e tabelas no sin
 - **P03 · Auth e migrações.** O Prisma gerencia apenas `app`. Gerar diferenças entre versões do esquema, revisar o SQL e aplicar as migrações versionadas com `prisma migrate deploy`. Conferir o catálogo do banco para detectar mudanças manuais.
 - **P04 · Permissões e concorrência.** Separar o migrador do papel da API. Restringir escritas por coluna e permitir apenas inserção e consulta no histórico. Bloquear a linha do pedido por pouco tempo para revalidar autorização, versão e estado.
 
-O ensaio validou 19 modelos, 156 colunas e 38 chaves estrangeiras em PostgreSQL descartável com uma referência simulada ao Auth. A integração com o Supabase real e a adoção das migrações no monorepo ainda estão pendentes.
+A integração da T02 valida 19 tabelas, 156 colunas e 38 chaves estrangeiras ao aplicar as migrações do monorepo em PostgreSQL descartável. O teste de aceite usa Supabase Auth e Storage reais.
 
 Para reproduzir o ensaio isolado na pasta de planejamento, execute `bash docs/arquitetura/prisma/validar.sh` com Docker disponível. A validação local usou Podman com `CONTAINER_ENGINE=podman`.
 
@@ -317,7 +352,7 @@ A estratégia aprovada combina os seguintes testes.
 
 Em cada PR que alterar um comportamento, registre o critério de aceite, o nome do teste, a falha inicial pelo motivo esperado, a implementação mínima e o resultado após a refatoração, se houver. Evite incluir dados pessoais ou segredos nas evidências. O ciclo não exige três commits separados.
 
-A T01 configura o check **Verificações obrigatórias** com tipos, ESLint, Prettier, limites entre camadas, testes, cobertura informativa sem percentual mínimo, validação do OpenAPI, atualidade do cliente e builds TypeScript e Vite. Os builds Docker entram na T02. Quando houver jornadas Playwright, apenas a seleção delas varia. Alterações exclusivamente textuais dispensam o navegador. Mudanças localizadas executam as jornadas afetadas. Alterações transversais, impacto incerto e validação final exigem a suíte completa.
+A T01 configura o check **Verificações obrigatórias** com tipos, ESLint, Prettier, limites entre camadas, testes, cobertura informativa sem percentual mínimo, validação do OpenAPI, atualidade do cliente e builds TypeScript e Vite. A T02 acrescenta a integração em PostgreSQL e o aceite dos builds Docker. Quando houver jornadas Playwright, apenas a seleção delas varia. Alterações exclusivamente textuais dispensam o navegador. Mudanças localizadas executam as jornadas afetadas. Alterações transversais, impacto incerto e validação final exigem a suíte completa.
 
 ## Operação da demonstração
 
