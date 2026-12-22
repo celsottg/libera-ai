@@ -1,0 +1,516 @@
+// Libera Aí • modelo físico aprovado em P01 a P04 · v0.33.
+// O Auth é externo. A FK usuario.auth_id está no complemento SQL.
+generator client {
+  provider = "prisma-client"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["app"]
+}
+
+enum Perfil {
+  CLIENTE
+  ANALISTA
+
+  @@map("perfil")
+  @@schema("app")
+}
+
+enum SituacaoConta {
+  PENDENTE
+  ATIVA
+  INATIVA
+
+  @@map("situacao_conta")
+  @@schema("app")
+}
+
+enum StatusPedido {
+  SOLICITADA
+  EM_ANALISE
+  PENDENTE_DOCUMENTACAO
+  APROVADA
+  REPROVADA
+  CONTRATADA
+  CANCELADA
+
+  @@map("status_pedido")
+  @@schema("app")
+}
+
+enum Risco {
+  BAIXO
+  MEDIO
+  ALTO
+
+  @@map("risco")
+  @@schema("app")
+}
+
+enum CategoriaDocumento {
+  IDENTIDADE
+  RENDA
+  COMPLEMENTAR
+
+  @@map("categoria_documento")
+  @@schema("app")
+}
+
+enum TipoEvento {
+  CRIACAO
+  TRANSICAO
+  RETIFICACAO
+
+  @@map("tipo_evento")
+  @@schema("app")
+}
+
+enum TipoAutor {
+  USUARIO
+  SISTEMA
+
+  @@map("tipo_autor")
+  @@schema("app")
+}
+
+enum DesfechoPendencia {
+  CONCLUIDA
+  CANCELADA
+
+  @@map("desfecho_pendencia")
+  @@schema("app")
+}
+
+enum AcaoRestrita {
+  REVELACAO
+  LEITURA_ARQUIVO
+  AUDITORIA_EXCEPCIONAL
+
+  @@map("acao_restrita")
+  @@schema("app")
+}
+
+/// Cliente ou analista · D09 · T01 · M04
+model Usuario {
+  id               BigInt        @id @default(autoincrement())
+  authId           String?       @unique @map("auth_id") @db.Uuid
+  nome             String
+  cpf              String        @unique @db.VarChar(11)
+  emailNormalizado String        @unique @map("email_normalizado")
+  perfil           Perfil
+  situacao         SituacaoConta @default(PENDENTE)
+  cadastroRef      String        @unique @map("cadastro_ref") @db.Uuid
+  perguntaCodigo   String?       @map("pergunta_codigo")
+  respostaHash     String?       @map("resposta_hash")
+  criadoEm         DateTime      @map("criado_em") @db.Timestamptz(3)
+
+  pedidos               Solicitacao[]            @relation("SolicitacaoCliente")
+  carteira              Solicitacao[]            @relation("SolicitacaoResponsavel")
+  sessoes               Sessao[]                 @relation("SessaoUsuario")
+  autorizacoes          AutorizacaoRecuperacao[] @relation("AutorizacaoRecuperacaoUsuario")
+  atribuicoesFeitas     Atribuicao[]             @relation("AtribuicaoAutor")
+  transferenciasSaida   Atribuicao[]             @relation("AtribuicaoOrigem")
+  transferenciasEntrada Atribuicao[]             @relation("AtribuicaoDestino")
+  intervalos            IntervaloAnalise[]       @relation("IntervaloAnaliseAnalista")
+  comentarios           Comentario[]             @relation("ComentarioAutor")
+  pendenciasAbertas     Pendencia[]              @relation("PendenciaAnalista")
+  versoesEnviadas       VersaoDocumento[]        @relation("VersaoDocumentoTitular")
+  conferencias          ConferenciaRenda[]       @relation("ConferenciaRendaAnalista")
+  eventos               EventoAuditoria[]        @relation("EventoAuditoriaAutor")
+  acessos               AcessoRestrito[]         @relation("AcessoRestritoUsuario")
+
+  @@index([perfil, situacao])
+  @@map("usuario")
+  @@schema("app")
+}
+
+/// Acesso à API · D09 · T01
+model Sessao {
+  id                BigInt    @id @default(autoincrement())
+  usuarioId         BigInt    @map("usuario_id")
+  identificadorHash String    @unique @map("identificador_hash")
+  tokensCifrados    Bytes     @map("tokens_cifrados")
+  criadaEm          DateTime  @map("criada_em") @db.Timestamptz(3)
+  expiraEm          DateTime  @map("expira_em") @db.Timestamptz(3)
+  revogadaEm        DateTime? @map("revogada_em") @db.Timestamptz(3)
+
+  usuario Usuario @relation("SessaoUsuario", fields: [usuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_sessao_usuario")
+
+  @@index([usuarioId, expiraEm])
+  @@map("sessao")
+  @@schema("app")
+}
+
+/// Uso único · 5 min · D09 · T01
+model AutorizacaoRecuperacao {
+  id           BigInt    @id @default(autoincrement())
+  usuarioId    BigInt    @map("usuario_id")
+  tentativaId  String    @unique @map("tentativa_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  emitidaEm    DateTime  @map("emitida_em") @db.Timestamptz(3)
+  expiraEm     DateTime  @map("expira_em") @db.Timestamptz(3)
+  consumidaEm  DateTime? @map("consumida_em") @db.Timestamptz(3)
+  invalidadaEm DateTime? @map("invalidada_em") @db.Timestamptz(3)
+
+  usuario Usuario @relation("AutorizacaoRecuperacaoUsuario", fields: [usuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_autorizacao_recuperacao_usuario")
+
+  @@index([usuarioId, expiraEm])
+  @@map("autorizacao_recuperacao")
+  @@schema("app")
+}
+
+/// Versão e taxa do catálogo · D01–D03 · T02
+model ModalidadeVersao {
+  id            BigInt   @id @default(autoincrement())
+  codigo        String
+  nome          String
+  versao        Int
+  taxaMensalBps Int      @map("taxa_mensal_bps")
+  vigenteDesde  DateTime @map("vigente_desde") @db.Timestamptz(3)
+
+  pedidos Solicitacao[] @relation("SolicitacaoModalidadeVersao")
+
+  @@unique([codigo, versao])
+  @@unique([codigo, vigenteDesde])
+  @@map("modalidade_versao")
+  @@schema("app")
+}
+
+/// Estado atual e versão · D01–D05 · D10 · D13–D14 · T04 · M01–M03
+model Solicitacao {
+  id                     BigInt       @id @default(autoincrement())
+  clienteId              BigInt       @map("cliente_id")
+  responsavelId          BigInt?      @map("responsavel_id")
+  modalidadeVersaoId     BigInt       @map("modalidade_versao_id")
+  valorCentavos          Int          @map("valor_centavos")
+  prazoMeses             Int          @map("prazo_meses")
+  finalidade             String       @db.VarChar(200)
+  rendaDeclaradaCentavos Int          @map("renda_declarada_centavos")
+  maiorParcelaCentavos   Int          @map("maior_parcela_centavos")
+  alertaInicial          Boolean      @map("alerta_inicial")
+  chaveEnvioInicial      String       @map("chave_envio_inicial") @db.Uuid
+  resumoEnvioInicial     String       @map("resumo_envio_inicial")
+  enviadaEm              DateTime     @map("enviada_em") @db.Timestamptz(3)
+  status                 StatusPedido @default(SOLICITADA)
+  risco                  Risco?
+  versao                 Int          @default(1)
+  minutaValorCentavos    Int?         @map("minuta_valor_centavos")
+  minutaTaxaBps          Int?         @map("minuta_taxa_bps")
+  minutaMeses            Int?         @map("minuta_meses")
+
+  cliente          Usuario            @relation("SolicitacaoCliente", fields: [clienteId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_solicitacao_cliente")
+  responsavel      Usuario?           @relation("SolicitacaoResponsavel", fields: [responsavelId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_solicitacao_responsavel")
+  modalidadeVersao ModalidadeVersao   @relation("SolicitacaoModalidadeVersao", fields: [modalidadeVersaoId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_solicitacao_modalidade_versao")
+  atribuicoes      Atribuicao[]       @relation("AtribuicaoSolicitacao")
+  intervalos       IntervaloAnalise[] @relation("IntervaloAnaliseSolicitacao")
+  comentarios      Comentario[]       @relation("ComentarioSolicitacao")
+  documentos       Documento[]        @relation("DocumentoSolicitacao")
+  pendencias       Pendencia[]        @relation("PendenciaSolicitacao")
+  conferencias     ConferenciaRenda[] @relation("ConferenciaRendaSolicitacao")
+  eventos          EventoAuditoria[]  @relation("EventoAuditoriaSolicitacao")
+  acessos          AcessoRestrito[]   @relation("AcessoRestritoSolicitacao")
+  decisao          Decisao?           @relation("DecisaoSolicitacao")
+
+  @@unique([clienteId, chaveEnvioInicial])
+  @@index([clienteId, enviadaEm])
+  @@index([status, enviadaEm])
+  @@index([responsavelId])
+  @@index([modalidadeVersaoId])
+  @@map("solicitacao")
+  @@schema("app")
+}
+
+/// Histórico de responsáveis · D10 · D17 · T04 · M01
+model Atribuicao {
+  id            BigInt   @id @default(autoincrement())
+  solicitacaoId BigInt   @map("solicitacao_id")
+  autorId       BigInt?  @map("autor_id")
+  origemId      BigInt?  @map("origem_id")
+  destinoId     BigInt   @map("destino_id")
+  operadorRef   String?  @map("operador_ref")
+  motivo        String?  @db.VarChar(1000)
+  atribuidaEm   DateTime @map("atribuida_em") @db.Timestamptz(3)
+  versao        Int
+
+  solicitacao Solicitacao @relation("AtribuicaoSolicitacao", fields: [solicitacaoId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_atribuicao_solicitacao")
+  autor       Usuario?    @relation("AtribuicaoAutor", fields: [autorId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_atribuicao_autor")
+  origem      Usuario?    @relation("AtribuicaoOrigem", fields: [origemId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_atribuicao_origem")
+  destino     Usuario     @relation("AtribuicaoDestino", fields: [destinoId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_atribuicao_destino")
+
+  @@unique([solicitacaoId, versao])
+  @@index([destinoId])
+  @@map("atribuicao")
+  @@schema("app")
+}
+
+/// Tempo ativo por analista · D17 · D19 · T04
+model IntervaloAnalise {
+  id            BigInt    @id @default(autoincrement())
+  solicitacaoId BigInt    @map("solicitacao_id")
+  analistaId    BigInt    @map("analista_id")
+  iniciadoEm    DateTime  @map("iniciado_em") @db.Timestamptz(3)
+  encerradoEm   DateTime? @map("encerrado_em") @db.Timestamptz(3)
+  motivoFim     String?   @map("motivo_fim")
+
+  solicitacao Solicitacao @relation("IntervaloAnaliseSolicitacao", fields: [solicitacaoId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_intervalo_analise_solicitacao")
+  analista    Usuario     @relation("IntervaloAnaliseAnalista", fields: [analistaId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_intervalo_analise_analista")
+
+  @@index([solicitacaoId, iniciadoEm])
+  @@index([analistaId, iniciadoEm])
+  @@map("intervalo_analise")
+  @@schema("app")
+}
+
+/// Conversa compartilhada · D12 · T16
+model Comentario {
+  id            BigInt   @id @default(autoincrement())
+  solicitacaoId BigInt   @map("solicitacao_id")
+  autorId       BigInt   @map("autor_id")
+  perfilAutor   Perfil   @map("perfil_autor")
+  mensagem      String   @db.VarChar(1000)
+  criadoEm      DateTime @map("criado_em") @db.Timestamptz(3)
+
+  solicitacao Solicitacao @relation("ComentarioSolicitacao", fields: [solicitacaoId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_comentario_solicitacao")
+  autor       Usuario     @relation("ComentarioAutor", fields: [autorId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_comentario_autor")
+
+  @@index([solicitacaoId, criadoEm])
+  @@map("comentario")
+  @@schema("app")
+}
+
+/// Item lógico do pedido · D06–D08
+model Documento {
+  id            BigInt             @id @default(autoincrement())
+  solicitacaoId BigInt             @map("solicitacao_id")
+  categoria     CategoriaDocumento
+  descricao     String
+
+  solicitacao Solicitacao       @relation("DocumentoSolicitacao", fields: [solicitacaoId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_documento_solicitacao")
+  itens       ItemPendencia[]   @relation("ItemPendenciaDocumento")
+  versoes     VersaoDocumento[] @relation("VersaoDocumentoDocumento")
+
+  @@unique([solicitacaoId, id])
+  @@index([solicitacaoId, categoria])
+  @@map("documento")
+  @@schema("app")
+}
+
+/// Rodada de complementos · D08 · RN10 · RN11 · T04
+model Pendencia {
+  id            BigInt             @id @default(autoincrement())
+  solicitacaoId BigInt             @map("solicitacao_id")
+  analistaId    BigInt             @map("analista_id")
+  abertaEm      DateTime           @map("aberta_em") @db.Timestamptz(3)
+  encerradaEm   DateTime?          @map("encerrada_em") @db.Timestamptz(3)
+  desfecho      DesfechoPendencia?
+
+  solicitacao Solicitacao     @relation("PendenciaSolicitacao", fields: [solicitacaoId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pendencia_solicitacao")
+  analista    Usuario         @relation("PendenciaAnalista", fields: [analistaId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pendencia_analista")
+  itens       ItemPendencia[] @relation("ItemPendenciaPendencia")
+
+  @@unique([solicitacaoId, id])
+  @@index([solicitacaoId, abertaEm])
+  @@map("pendencia")
+  @@schema("app")
+}
+
+/// Uma entrega esperada · D06–D08 · RN11 · T05 · M02
+model ItemPendencia {
+  id            BigInt @id @default(autoincrement())
+  solicitacaoId BigInt @map("solicitacao_id")
+  pendenciaId   BigInt @map("pendencia_id")
+  documentoId   BigInt @map("documento_id")
+  instrucao     String @db.VarChar(1000)
+
+  pendencia Pendencia        @relation("ItemPendenciaPendencia", fields: [solicitacaoId, pendenciaId], references: [solicitacaoId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_item_pendencia_pendencia")
+  documento Documento        @relation("ItemPendenciaDocumento", fields: [solicitacaoId, documentoId], references: [solicitacaoId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_item_pendencia_documento")
+  entrega   VersaoDocumento? @relation("VersaoDocumentoItemPendencia")
+
+  @@unique([solicitacaoId, documentoId, id])
+  @@unique([pendenciaId, documentoId])
+  @@index([documentoId])
+  @@map("item_pendencia")
+  @@schema("app")
+}
+
+/// Conjunto confirmado · D06–D08 · T05 · T24 · M02
+model VersaoDocumento {
+  id                   BigInt   @id @default(autoincrement())
+  solicitacaoId        BigInt   @map("solicitacao_id")
+  documentoId          BigInt   @map("documento_id")
+  itemPendenciaId      BigInt?  @map("item_pendencia_id")
+  titularId            BigInt   @map("titular_id")
+  numero               Int
+  tipoDocumento        String   @map("tipo_documento")
+  confirmadaEm         DateTime @map("confirmada_em") @db.Timestamptz(3)
+  chaveIdempotencia    String   @map("chave_idempotencia") @db.Uuid
+  resumoConteudo       String   @map("resumo_conteudo")
+  resultadoConfirmacao Json     @map("resultado_confirmacao") @db.JsonB
+  motivoSubstituicao   String?  @map("motivo_substituicao") @db.VarChar(1000)
+
+  documento     Documento          @relation("VersaoDocumentoDocumento", fields: [solicitacaoId, documentoId], references: [solicitacaoId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_versao_documento_documento")
+  itemPendencia ItemPendencia?     @relation("VersaoDocumentoItemPendencia", fields: [solicitacaoId, documentoId, itemPendenciaId], references: [solicitacaoId, documentoId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_versao_documento_item_pendencia")
+  titular       Usuario            @relation("VersaoDocumentoTitular", fields: [titularId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_versao_documento_titular")
+  arquivos      Arquivo[]          @relation("ArquivoVersao")
+  conferencias  ConferenciaRenda[] @relation("ConferenciaRendaVersaoDocumento")
+  evidencia     EvidenciaDecisao?  @relation("EvidenciaDecisaoVersaoDocumento")
+
+  @@unique([solicitacaoId, id])
+  @@unique([solicitacaoId, documentoId, itemPendenciaId])
+  @@unique([documentoId, numero])
+  @@index([titularId, documentoId, chaveIdempotencia])
+  @@map("versao_documento")
+  @@schema("app")
+}
+
+/// Metadados do Storage · D07 · D08 · T24 · M02
+model Arquivo {
+  id            BigInt    @id @default(autoincrement())
+  solicitacaoId BigInt    @map("solicitacao_id")
+  versaoId      BigInt    @map("versao_id")
+  posicao       Int
+  objetoStorage String    @unique @map("objeto_storage")
+  nomeOriginal  String    @map("nome_original")
+  tipoMime      String    @map("tipo_mime")
+  tamanhoBytes  Int       @map("tamanho_bytes")
+  enviadoEm     DateTime  @map("enviado_em") @db.Timestamptz(3)
+  descartadoEm  DateTime? @map("descartado_em") @db.Timestamptz(3)
+
+  versao   VersaoDocumento  @relation("ArquivoVersao", fields: [solicitacaoId, versaoId], references: [solicitacaoId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_arquivo_versao")
+  leituras AcessoRestrito[] @relation("AcessoRestritoArquivo")
+
+  @@unique([solicitacaoId, id])
+  @@unique([versaoId, posicao])
+  @@map("arquivo")
+  @@schema("app")
+}
+
+/// Renda líquida validada · D04 · D08 · T04 · M02
+model ConferenciaRenda {
+  id                BigInt    @id @default(autoincrement())
+  versaoDocumentoId BigInt    @map("versao_documento_id")
+  solicitacaoId     BigInt    @map("solicitacao_id")
+  analistaId        BigInt    @map("analista_id")
+  rendaCentavos     Int       @map("renda_centavos")
+  justificativa     String?   @db.VarChar(1000)
+  conferidaEm       DateTime  @map("conferida_em") @db.Timestamptz(3)
+  invalidadaEm      DateTime? @map("invalidada_em") @db.Timestamptz(3)
+  motivoInvalidacao String?   @map("motivo_invalidacao") @db.VarChar(1000)
+
+  versaoDocumento VersaoDocumento @relation("ConferenciaRendaVersaoDocumento", fields: [solicitacaoId, versaoDocumentoId], references: [solicitacaoId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_conferencia_renda_versao_documento")
+  solicitacao     Solicitacao     @relation("ConferenciaRendaSolicitacao", fields: [solicitacaoId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_conferencia_renda_solicitacao")
+  analista        Usuario         @relation("ConferenciaRendaAnalista", fields: [analistaId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_conferencia_renda_analista")
+  decisao         Decisao?        @relation("DecisaoConferencia")
+
+  @@unique([solicitacaoId, id])
+  @@index([solicitacaoId, conferidaEm])
+  @@index([versaoDocumentoId])
+  @@map("conferencia_renda")
+  @@schema("app")
+}
+
+/// Histórico imutável · RN09 · D12 · D16 · D22 · M01 · M02
+model EventoAuditoria {
+  id                  BigInt        @id @default(autoincrement())
+  solicitacaoId       BigInt        @map("solicitacao_id")
+  autorId             BigInt?       @map("autor_id")
+  originalId          BigInt?       @map("original_id")
+  sequencia           Int
+  tipo                TipoEvento
+  statusAnterior      StatusPedido? @map("status_anterior")
+  novoStatus          StatusPedido? @map("novo_status")
+  ocorridoEm          DateTime      @map("ocorrido_em") @db.Timestamptz(3)
+  tipoAutor           TipoAutor     @map("tipo_autor")
+  perfilAutor         Perfil?       @map("perfil_autor")
+  observacaoAuditoria String?       @map("observacao_auditoria") @db.VarChar(1000)
+  mensagemAoCliente   String?       @map("mensagem_ao_cliente") @db.VarChar(1000)
+  versaoPedido        Int           @map("versao_pedido")
+
+  solicitacao  Solicitacao       @relation("EventoAuditoriaSolicitacao", fields: [solicitacaoId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_evento_auditoria_solicitacao")
+  autor        Usuario?          @relation("EventoAuditoriaAutor", fields: [autorId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_evento_auditoria_autor")
+  original     EventoAuditoria?  @relation("EventoAuditoriaOriginal", fields: [solicitacaoId, originalId], references: [solicitacaoId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_evento_auditoria_original")
+  retificacoes EventoAuditoria[] @relation("EventoAuditoriaOriginal")
+  decisao      Decisao?          @relation("DecisaoEvento")
+
+  @@unique([solicitacaoId, id])
+  @@unique([solicitacaoId, sequencia])
+  @@index([novoStatus, ocorridoEm])
+  @@index([solicitacaoId, originalId])
+  @@map("evento_auditoria")
+  @@schema("app")
+}
+
+/// Registro de consulta · D10 · D11 · D16 · M02
+model AcessoRestrito {
+  id            BigInt       @id @default(autoincrement())
+  solicitacaoId BigInt       @map("solicitacao_id")
+  usuarioId     BigInt?      @map("usuario_id")
+  arquivoId     BigInt?      @map("arquivo_id")
+  operadorRef   String?      @map("operador_ref")
+  acao          AcaoRestrita
+  campo         String?
+  motivo        String?      @db.VarChar(1000)
+  ocorridoEm    DateTime     @map("ocorrido_em") @db.Timestamptz(3)
+
+  solicitacao Solicitacao @relation("AcessoRestritoSolicitacao", fields: [solicitacaoId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_acesso_restrito_solicitacao")
+  usuario     Usuario?    @relation("AcessoRestritoUsuario", fields: [usuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_acesso_restrito_usuario")
+  arquivo     Arquivo?    @relation("AcessoRestritoArquivo", fields: [solicitacaoId, arquivoId], references: [solicitacaoId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_acesso_restrito_arquivo")
+
+  @@index([solicitacaoId, ocorridoEm])
+  @@index([arquivoId])
+  @@map("acesso_restrito")
+  @@schema("app")
+}
+
+/// Avaliação da instituição · D13–D16 · D18 · M02 · M03
+model Decisao {
+  solicitacaoId     BigInt  @id @map("solicitacao_id")
+  eventoId          BigInt  @map("evento_id")
+  conferenciaId     BigInt? @map("conferencia_id")
+  riscoDecidido     Risco?  @map("risco_decidido")
+  excecaoDocumental Boolean @map("excecao_documental")
+
+  solicitacao Solicitacao        @relation("DecisaoSolicitacao", fields: [solicitacaoId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_decisao_solicitacao")
+  evento      EventoAuditoria    @relation("DecisaoEvento", fields: [solicitacaoId, eventoId], references: [solicitacaoId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_decisao_evento")
+  conferencia ConferenciaRenda?  @relation("DecisaoConferencia", fields: [solicitacaoId, conferenciaId], references: [solicitacaoId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_decisao_conferencia")
+  evidencias  EvidenciaDecisao[] @relation("EvidenciaDecisaoSolicitacao")
+  proposta    Proposta?          @relation("PropostaSolicitacao")
+
+  @@unique([solicitacaoId, eventoId])
+  @@unique([solicitacaoId, conferenciaId])
+  @@map("decisao")
+  @@schema("app")
+}
+
+/// Versões usadas · D04 · D08 · D13 · M02
+model EvidenciaDecisao {
+  solicitacaoId     BigInt @map("solicitacao_id")
+  versaoDocumentoId BigInt @map("versao_documento_id")
+
+  decisao         Decisao         @relation("EvidenciaDecisaoSolicitacao", fields: [solicitacaoId], references: [solicitacaoId], onDelete: Restrict, onUpdate: Restrict, map: "fk_evidencia_decisao_solicitacao")
+  versaoDocumento VersaoDocumento @relation("EvidenciaDecisaoVersaoDocumento", fields: [solicitacaoId, versaoDocumentoId], references: [solicitacaoId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_evidencia_decisao_versao_documento")
+
+  @@id([solicitacaoId, versaoDocumentoId])
+  @@map("evidencia_decisao")
+  @@schema("app")
+}
+
+/// Termos e parcelas Price · D03 · D05 · D14 · D15 · M03
+model Proposta {
+  solicitacaoId          BigInt   @id @map("solicitacao_id")
+  valorCentavos          Int      @map("valor_centavos")
+  taxaMensalBps          Int      @map("taxa_mensal_bps")
+  prazoMeses             Int      @map("prazo_meses")
+  parcelaRegularCentavos Int      @map("parcela_regular_centavos")
+  ultimaParcelaCentavos  Int      @map("ultima_parcela_centavos")
+  totalCentavos          Int      @map("total_centavos")
+  venceEm                DateTime @map("vence_em") @db.Timestamptz(3)
+
+  decisao Decisao @relation("PropostaSolicitacao", fields: [solicitacaoId], references: [solicitacaoId], onDelete: Restrict, onUpdate: Restrict, map: "fk_proposta_solicitacao")
+
+  @@index([venceEm])
+  @@map("proposta")
+  @@schema("app")
+}

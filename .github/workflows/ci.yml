@@ -11,7 +11,7 @@ jobs:
   qualidade:
     name: Verificações obrigatórias
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - name: Baixar o código
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -48,6 +48,9 @@ jobs:
       - name: Testar atualidade do cliente
         run: pnpm --filter @libera-ai/api-client test:freshness
 
+      - name: Testar integração com PostgreSQL isolado
+        run: pnpm test:integration
+
       - name: Executar Jest e Vitest com cobertura
         run: pnpm test:coverage
 
@@ -66,3 +69,6 @@ jobs:
 
       - name: Compilar as aplicações
         run: pnpm build
+
+      - name: Construir imagens e testar duas subidas com Docker Compose
+        run: pnpm test:acceptance

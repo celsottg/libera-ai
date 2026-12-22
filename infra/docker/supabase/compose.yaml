@@ -1,0 +1,115 @@
+name: ${LIBERA_PROJECT:-libera-ai}-supabase
+services:
+  db:
+    image: docker.io/supabase/postgres:17.6.1.136
+    restart: unless-stopped
+    # Também se aplica ao servidor temporário usado pela imagem no primeiro boot.
+    command:
+      - postgres
+      - -D
+      - /etc/postgresql
+      - -c
+      - log_statement=none
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_min_duration_statement=-1
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?execute pnpm dev:up}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./service-roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-local-roles.sql:ro
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -h, '127.0.0.1']
+      interval: 3s
+      timeout: 4s
+      retries: 40
+    networks: [private]
+
+  auth:
+    image: docker.io/supabase/gotrue:v2.199.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      API_EXTERNAL_URL: http://gateway:8000/auth/v1
+      GOTRUE_API_HOST: '0.0.0.0'
+      GOTRUE_API_PORT: '9999'
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_SITE_URL: http://127.0.0.1:${LIBERA_WEB_PORT:-8080}
+      GOTRUE_JWT_SECRET: ${SUPABASE_JWT_SECRET:?execute pnpm dev:up}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_EXP: '3600'
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true'
+      GOTRUE_DISABLE_SIGNUP: 'true'
+      GOTRUE_MAILER_AUTOCONFIRM: 'true'
+    healthcheck:
+      test: [CMD, wget, -q, --spider, 'http://127.0.0.1:9999/health']
+      interval: 3s
+      timeout: 4s
+      retries: 40
+    networks: [private]
+
+  storage:
+    image: docker.io/supabase/storage-api:v1.98.7
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    environment:
+      ANON_KEY: ${SUPABASE_ANON_KEY:?execute pnpm dev:up}
+      SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?execute pnpm dev:up}
+      AUTH_JWT_SECRET: ${SUPABASE_JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      STORAGE_PUBLIC_URL: http://gateway:8000
+      REQUEST_ALLOW_X_FORWARDED_PATH: 'true'
+      FILE_SIZE_LIMIT: '5000000'
+      STORAGE_BACKEND: file
+      GLOBAL_S3_BUCKET: libera-local
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: libera-local
+      REGION: local
+      ENABLE_IMAGE_TRANSFORMATION: 'false'
+    volumes:
+      - storage:/var/lib/storage
+    healthcheck:
+      test: [CMD, wget, -q, --spider, 'http://storage:5000/status']
+      interval: 3s
+      timeout: 4s
+      retries: 40
+    networks: [private]
+
+  gateway:
+    image: docker.io/library/nginx:1.31.3-alpine
+    restart: unless-stopped
+    depends_on:
+      auth:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    environment:
+      NGINX_ENTRYPOINT_LOCAL_RESOLVERS: '1'
+    volumes:
+      - ./gateway.conf.template:/etc/nginx/templates/default.conf.template:ro
+    healthcheck:
+      test: [CMD, wget, -qO, /dev/null, 'http://127.0.0.1:8000/auth/v1/health']
+      interval: 3s
+      timeout: 4s
+      retries: 15
+    networks: [private]
+
+volumes:
+  postgres:
+  storage:
+
+networks:
+  private:
+    name: ${LIBERA_PROJECT:-libera-ai}-private
+    external: true

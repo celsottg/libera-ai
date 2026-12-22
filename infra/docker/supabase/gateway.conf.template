@@ -1,0 +1,25 @@
+upstream supabase_auth {
+    zone supabase_auth 64k;
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+    server auth:9999 resolve;
+}
+
+upstream supabase_storage {
+    zone supabase_storage 64k;
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+    server storage:5000 resolve;
+}
+
+server {
+    listen 8000;
+    client_max_body_size 6000000;
+
+    location /auth/v1/ {
+        proxy_pass http://supabase_auth/;
+    }
+
+    location /storage/v1/ {
+        proxy_set_header X-Forwarded-Prefix /storage/v1;
+        proxy_pass http://supabase_storage/;
+    }
+}
