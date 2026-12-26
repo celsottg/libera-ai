@@ -308,7 +308,7 @@ for case, field, minimum in [("ID01", "senha", 15), ("ID04", "senha", 1),
         requisito("A6", aceita == valid, (case, field, len(value)))
     requisito("A6", "CAMPO_INVALIDO" in codigos(case, "422"), case)
 
-# A7 a A12 e S28 · decisões do ticket P1, contrato 1.0.3.
+# A7 a A12 e S28 · decisões do ticket P1.
 def instante(texto):
     return datetime.fromisoformat(texto.replace("Z", "+00:00"))
 
@@ -321,7 +321,6 @@ def textos(case):
     return " ".join([ops[case]["description"], *ops[case]["x-regras"]])
 
 
-requisito("1.0.3", spec["info"]["version"] == "1.0.3", "versão")
 
 # A7 · o total é calculado no servidor e já inclui o intervalo aberto.
 for name in ("Relogio", "PausarAnaliseSaida", "RetomarAnaliseSaida"):
@@ -409,6 +408,87 @@ for name in ops["S28"]["responses"]["200"]["content"]["application/json"]["examp
     for evento in success("S28", name)["eventos"]["itens"]:
         if evento["novoStatus"] == "APROVADA":
             requisito("S28", evento["observacaoAuditoria"] is None, name)
+
+# O2 a O6, O8 e S03 · decisões do ticket P2, contrato 1.0.4.
+# O1, O7 e O9 foram descartados e não alteram o contrato.
+requisito("1.0.4", spec["info"]["version"] == "1.0.4", "versão")
+
+# O6 · S27 abre o arquivo na aba, com nome gerado pela API. S12 é um formulário.
+abertura = ops["S27"]["responses"]["200"]["headers"]
+disposicao = abertura.get("Content-Disposition", {})
+requisito("O6", disposicao.get("required") is True, "Content-Disposition obrigatório")
+for valor, valido in [('inline; filename="pedido-1042-arquivo-66.pdf"', True),
+                      ('inline; filename="pedido-1-arquivo-2.jpg"', True),
+                      ('inline; filename="pedido-1-arquivo-2.png"', True),
+                      ('attachment; filename="pedido-1042-arquivo-66.pdf"', False),
+                      ('inline; filename="holerite-novembro.pdf"', False),
+                      ('inline; filename="pedido-1042-arquivo-66.exe"', False),
+                      ("inline", False)]:
+    check(disposicao.get("schema", {}), valor, "O6", valido)
+farejo = abertura.get("X-Content-Type-Options", {})
+requisito("O6", farejo.get("required") is True and
+          farejo.get("schema", {}).get("const") == "nosniff", "X-Content-Type-Options")
+requisito("O6", "inline" in textos("S27") and "nosniff" in textos("S27"), "regra de S27")
+requisito("O6", "FormData" in textos("S12"), "regra de S12")
+
+# S03 · o nome exibido nas telas vem do nome informado no envio.
+arquivo = schemas["ArquivoConfirmado"]
+nome = arquivo["properties"].get("nomeOriginal", {})
+requisito("S03", "nomeOriginal" in arquivo["required"], "obrigatório")
+for valor, valido in [("rg-frente.jpg", True), ("holerite novembro v2.pdf", True), ("a" * 255, True),
+                      ("a" * 256, False), ("", False), ("   ", False),
+                      ("pasta/rg.jpg", False), ("pasta\\rg.jpg", False)]:
+    check(nome, valor, "S03", valido)
+
+
+def primeiro_arquivo(detalhe):
+    return detalhe["documentos"][0]["versoes"][0]["arquivos"][0]
+
+
+for visao in ("titular", "responsavel"):
+    mutate("S03", lambda d: primeiro_arquivo(d).pop("nomeOriginal", None), "200", visao)
+
+# O8 · um formato para o caminho do campo e uma lista fechada de códigos por campo.
+erro_campo = schemas["Erro"]["properties"]["erros"]["items"]["properties"]
+for valor, valido in [("parcelas", True), ("pagina", True), ("identidade.tipo", True),
+                      ("identidade.referencias[0]", True), ("itens[12].instrucao", True),
+                      ("/identidade/referencias/0", False), ("identidade.referencias.0", False),
+                      ("referencias[01]", False), ("referencias[-1]", False),
+                      ("identidade..tipo", False), (".tipo", False), ("nome completo", False),
+                      ("", False)]:
+    check(erro_campo["campo"], valor, "O8", valido)
+requisito("O8", set(erro_campo["codigo"].get("enum", [])) ==
+          {"CAMPO_INVALIDO", "FORA_DA_FAIXA", "SENHA_EXCEDE_BYTES", "REFERENCIA_EXPIRADA"}, "códigos")
+
+# O3 · o catálogo só anuncia limites que a simulação e o envio aceitam.
+modalidade = schemas["ListarModalidadesVigentesSaida"]["properties"]["itens"]["items"]["properties"]
+for origem in ("CR02", "S01"):
+    for campos, base in [(("valorMinCentavos", "valorMaxCentavos"), "valorCentavos"),
+                         (("parcelasMin", "parcelasMax"), "parcelas")]:
+        faixa = entrada(origem)[base]
+        for campo in campos:
+            requisito("O3", (modalidade[campo]["minimum"], modalidade[campo].get("maximum")) ==
+                      (faixa["minimum"], faixa["maximum"]), (origem, campo))
+for campo, valor in [("valorMinCentavos", 99_999), ("valorMaxCentavos", 5_000_001),
+                     ("parcelasMin", 5), ("parcelasMax", 49)]:
+    mutate("CR01", lambda d: d["itens"][0].update({campo: valor}), "200", "vigentes")
+
+# O2 · o cliente sempre configura a pergunta no cadastro, como em AP1.
+mutate("ID04", lambda d: d.update(perfil="CLIENTE", configurarPergunta=True), "200")
+mutate("ID04", lambda d: d.update(perfil="ANALISTA", configurarPergunta=True), "200", valid=True)
+mutate("ID04", lambda d: d.update(perfil="CLIENTE", configurarPergunta=False), "200", valid=True)
+
+# O5 · sem chave de repetição, consultar antes de reenviar.
+for case, consulta in [("S16", "S15"), ("S29", "S28"), ("ID01", "ID04")]:
+    requisito("O5", "resposta perdida" in textos(case).lower() and consulta in textos(case), case)
+
+# O4 · a v1 evolui por acréscimo e os esquemas continuam estritos.
+compatibilidade = " ".join(spec.get("x-compatibilidade", []))
+requisito("O4", all(t in compatibilidade for t in
+                    ("campos", "códigos", "duas publicações", "additionalProperties")), "regra")
+for name, schema in schemas.items():
+    if name.endswith("Saida") and schema.get("type") == "object":
+        requisito("O4", schema["additionalProperties"] is False, name)
 
 print(f"OpenAPI válido · {len(ops)} operações em {len(spec['paths'])} caminhos")
 print(dict(counts))

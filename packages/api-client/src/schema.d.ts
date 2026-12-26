@@ -3,7 +3,7 @@
  * Do not make direct changes to the file.
  */
 
-// SHA-256 de docs/api/openapi.json: 91f02f88174460571c7c1781dd17d2b0a1dfb577f53b20c4327d74e61d8cd969
+// SHA-256 de docs/api/openapi.json: 6932c2504cc30e3acfdd8893344944127554cc6a025188424e3eb29e500f1a39
 
 export interface paths {
     "/clientes": {
@@ -17,7 +17,7 @@ export interface paths {
         put?: never;
         /**
          * Cadastrar cliente
-         * @description Somente visitante. Nome, e-mail, CPF, senha, pergunta e resposta. O servidor define o perfil. Retorna confirmação sem iniciar sessão. Duplicidade de CPF ou e-mail gera 409 genérico. Se um identificador estiver ocupado, preservar a conta existente. Falha definitiva sem criação externa permite remover só a reserva desta tentativa. Resultado desconhecido segue para ID03. Uma etapa, sem e-mail de ativação. Limite de 10 tentativas por origem em 10 minutos. O mesmo erro cobre as duas restrições de unicidade. No resultado incerto, preservar a reserva para ID03. Perguntas disponíveis em AP1. NOME_MAE, PRIMEIRO_ANIMAL ou FILME_FAVORITO. Usar apenas dados fictícios. Sessão ativa prevalece sobre pré-sessão antiga. Se a consulta de sessão falhar, devolver 503. Origem ou CSRF inválido, inclusive por contexto ausente, gera 403 CSRF_INVALIDO. Com sessão ativa e CSRF válido, recusar com 409 SESSAO_ATIVA antes de processar credenciais ou consumir autorização. Não emitir Set-Cookie nem alterar contas. Exigir saída explícita via ID08 e novo contexto AP1. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. Validar comprimento antes de reservar CPF e e-mail. O teto é 72 bytes UTF-8. Excesso gera 422 CAMPO_INVALIDO com erros[].codigo SENHA_EXCEDE_BYTES.
+         * @description Somente visitante. Nome, e-mail, CPF, senha, pergunta e resposta. O servidor define o perfil. Retorna confirmação sem iniciar sessão. Duplicidade de CPF ou e-mail gera 409 genérico. Se um identificador estiver ocupado, preservar a conta existente. Falha definitiva sem criação externa permite remover só a reserva desta tentativa. Resultado desconhecido segue para ID03. Uma etapa, sem e-mail de ativação. Limite de 10 tentativas por origem em 10 minutos. O mesmo erro cobre as duas restrições de unicidade. No resultado incerto, preservar a reserva para ID03. Perguntas disponíveis em AP1. NOME_MAE, PRIMEIRO_ANIMAL ou FILME_FAVORITO. Usar apenas dados fictícios. Sessão ativa prevalece sobre pré-sessão antiga. Se a consulta de sessão falhar, devolver 503. Origem ou CSRF inválido, inclusive por contexto ausente, gera 403 CSRF_INVALIDO. Com sessão ativa e CSRF válido, recusar com 409 SESSAO_ATIVA antes de processar credenciais ou consumir autorização. Não emitir Set-Cookie nem alterar contas. Exigir saída explícita via ID08 e novo contexto AP1. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. Validar comprimento antes de reservar CPF e e-mail. O teto é 72 bytes UTF-8. Excesso gera 422 CAMPO_INVALIDO com erros[].codigo SENHA_EXCEDE_BYTES. Após resposta perdida, orientar a tentativa de login em ID04 antes de repetir o cadastro. Não reenviar automaticamente.
          */
         post: operations["cadastrarCliente"];
         delete?: never;
@@ -37,7 +37,7 @@ export interface paths {
         put?: never;
         /**
          * Entrar
-         * @description Somente visitante. E-mail e senha. Emite cookie e devolve perfil, indicação de pergunta pendente e novo token CSRF. Falha de autenticação gera 401 genérico. Conta inativa, pendente, inexistente, vínculo divergente ou senha incorreta não concedem sessão. Falha ao persistir impede emissão do cookie. Excesso de falhas aciona a espera de T22. Prazos de sessão ilustrativos. A sessão autenticada substitui a pré-sessão. Usar o novo token CSRF nas próximas escritas. Bloqueio após 5 falhas por conta ou 30 por origem em 5 minutos. Sessão ativa prevalece sobre pré-sessão antiga. Se a consulta de sessão falhar, devolver 503. Origem ou CSRF inválido, inclusive por contexto ausente, gera 403 CSRF_INVALIDO. Com sessão ativa e CSRF válido, recusar com 409 SESSAO_ATIVA antes de processar credenciais ou consumir autorização. Não emitir Set-Cookie nem alterar contas. Exigir saída explícita via ID08 e novo contexto AP1. O 401 CREDENCIAIS_INVALIDAS se aplica apenas à autenticação de visitante. Se o resultado do login for incerto, consultar AP1. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. Validar comprimento antes de autenticar. O teto é 72 bytes UTF-8. Excesso gera 422 CAMPO_INVALIDO com erros[].codigo SENHA_EXCEDE_BYTES.
+         * @description Somente visitante. E-mail e senha. Emite cookie e devolve perfil, indicação de pergunta pendente e novo token CSRF. Falha de autenticação gera 401 genérico. Conta inativa, pendente, inexistente, vínculo divergente ou senha incorreta não concedem sessão. Falha ao persistir impede emissão do cookie. Excesso de falhas aciona a espera de T22. Prazos de sessão ilustrativos. A sessão autenticada substitui a pré-sessão. Usar o novo token CSRF nas próximas escritas. Bloqueio após 5 falhas por conta ou 30 por origem em 5 minutos. Sessão ativa prevalece sobre pré-sessão antiga. Se a consulta de sessão falhar, devolver 503. Origem ou CSRF inválido, inclusive por contexto ausente, gera 403 CSRF_INVALIDO. Com sessão ativa e CSRF válido, recusar com 409 SESSAO_ATIVA antes de processar credenciais ou consumir autorização. Não emitir Set-Cookie nem alterar contas. Exigir saída explícita via ID08 e novo contexto AP1. O 401 CREDENCIAIS_INVALIDAS se aplica apenas à autenticação de visitante. Se o resultado do login for incerto, consultar AP1. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. Validar comprimento antes de autenticar. O teto é 72 bytes UTF-8. Excesso gera 422 CAMPO_INVALIDO com erros[].codigo SENHA_EXCEDE_BYTES. Para CLIENTE, configurarPergunta é sempre false, como em AP1.
          */
         post: operations["autenticarUsuario"];
         /**
@@ -139,7 +139,7 @@ export interface paths {
         };
         /**
          * Listar modalidades vigentes
-         * @description Cliente. Devolve código, nome, versão, taxa e limites. Uma lista vazia indica simulação indisponível. Sem sessão, negar a consulta. Omitir modalidades sem versão vigente. Se a lista ficar vazia, avisar que a simulação está indisponível. Uma linha por código vigente. A versão é específica de cada modalidade. Não paginar.
+         * @description Cliente. Devolve código, nome, versão, taxa e limites. Uma lista vazia indica simulação indisponível. Sem sessão, negar a consulta. Omitir modalidades sem versão vigente. Se a lista ficar vazia, avisar que a simulação está indisponível. Uma linha por código vigente. A versão é específica de cada modalidade. Não paginar. Os limites devolvidos ficam dentro da faixa aceita em CR02 e S01, de 100000 a 5000000 centavos e de 6 a 48 parcelas.
          */
         get: operations["listarModalidadesVigentes"];
         put?: never;
@@ -181,7 +181,7 @@ export interface paths {
         put?: never;
         /**
          * Enviar um arquivo
-         * @description Cliente. multipart/form-data com arquivo e destino, pela chave de intenção inicial e categoria ou pelo item pendente. Uma referência temporária assinada por arquivo, com vencimento em expiraEm e validade inicial de 30 minutos. Arquivo excessivo gera 413, tipo inválido 415, conteúdo inconsistente 422. Limitar a 12 uploads por cliente por minuto. A confirmação não consome essa cota. Limite de 12 envios por cliente por minuto. As partes são campos independentes do formulário. Upload às 12h UTC, prazo inicial de 30 minutos. O destino pendente vem da rodada e do item de S03. Confirmar em S01 ou S14. Até lá, o objeto é privado e temporário.
+         * @description Cliente. multipart/form-data com arquivo e destino, pela chave de intenção inicial e categoria ou pelo item pendente. Uma referência temporária assinada por arquivo, com vencimento em expiraEm e validade inicial de 30 minutos. Arquivo excessivo gera 413, tipo inválido 415, conteúdo inconsistente 422. Limitar a 12 uploads por cliente por minuto. A confirmação não consome essa cota. Limite de 12 envios por cliente por minuto. As partes são campos independentes do formulário. Upload às 12h UTC, prazo inicial de 30 minutos. O destino pendente vem da rodada e do item de S03. Confirmar em S01 ou S14. Até lá, o objeto é privado e temporário. Enviar como FormData, com um campo por propriedade e o arquivo como Blob. A ordem das partes é indiferente. No cliente tipado, format binary corresponde a Blob.
          */
         post: operations["enviarArquivo"];
         delete?: never;
@@ -243,7 +243,7 @@ export interface paths {
         };
         /**
          * Consultar pedido
-         * @description Titular ou responsável atual. Versão, status, pendências, documentos e proposta conforme vínculo. Cronologia pública para o cliente. Somente o responsável recebe risco, dados de análise autorizados e minuta. CPF e rendas mascarados. Outro cliente recebe 404. Analista sem vínculo pode usar a fila, sem detalhes restritos. O servidor escolhe visao. Documentos incluem versões confirmadas em ordem crescente. pendencia representa a rodada aberta. Ausência de conferência vigente ou proposta usa null. tempoAtivoMs já inclui o intervalo aberto até o instante da resposta. ultimoIntervalo informa se a contagem está em curso e identifica a pausa ou a retomada. Um cliente alheio recebe o mesmo 404 de pedido inexistente. Titular e responsável veem o CPF e as rendas mascarados. rendaComprovadaMascarada é null sem conferência vigente. O titular pode revelar o próprio valor em S26 sem receber o objeto conferencia ou justificativas internas.
+         * @description Titular ou responsável atual. Versão, status, pendências, documentos e proposta conforme vínculo. Cronologia pública para o cliente. Somente o responsável recebe risco, dados de análise autorizados e minuta. CPF e rendas mascarados. Outro cliente recebe 404. Analista sem vínculo pode usar a fila, sem detalhes restritos. O servidor escolhe visao. Documentos incluem versões confirmadas em ordem crescente. pendencia representa a rodada aberta. Ausência de conferência vigente ou proposta usa null. tempoAtivoMs já inclui o intervalo aberto até o instante da resposta. ultimoIntervalo informa se a contagem está em curso e identifica a pausa ou a retomada. Um cliente alheio recebe o mesmo 404 de pedido inexistente. Titular e responsável veem o CPF e as rendas mascarados. rendaComprovadaMascarada é null sem conferência vigente. O titular pode revelar o próprio valor em S26 sem receber o objeto conferencia ou justificativas internas. Cada arquivo confirmado traz nomeOriginal, o nome informado no envio.
          */
         get: operations["consultarSolicitacao"];
         put?: never;
@@ -449,7 +449,7 @@ export interface paths {
         put?: never;
         /**
          * Comentar
-         * @description Titular ou responsável atual. Texto compartilhado de 1 a 1.000 caracteres. Interromper no encerramento ou no instante do vencimento, sem disparar cancelamento. A conversa passa a somente leitura no instante do vencimento, mesmo se a rotina de expiração estiver atrasada. Tentar comentar não muda o status nem grava o cancelamento. Pedidos encerrados também permitem apenas leitura. Somente enquanto aberto e dentro do prazo. Nenhuma alteração de versão ou sequência. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.
+         * @description Titular ou responsável atual. Texto compartilhado de 1 a 1.000 caracteres. Interromper no encerramento ou no instante do vencimento, sem disparar cancelamento. A conversa passa a somente leitura no instante do vencimento, mesmo se a rotina de expiração estiver atrasada. Tentar comentar não muda o status nem grava o cancelamento. Pedidos encerrados também permitem apenas leitura. Somente enquanto aberto e dentro do prazo. Nenhuma alteração de versão ou sequência. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. Sem chave de repetição. Após resposta perdida, reler a conversa em S15 antes de permitir novo envio. Não reenviar automaticamente.
          */
         post: operations["adicionarComentario"];
         delete?: never;
@@ -647,7 +647,7 @@ export interface paths {
         };
         /**
          * Abrir arquivo confirmado
-         * @description Titular ou responsável atual. Resposta binária PDF, JPEG ou PNG transmitida pela API, sem cache. Revalidar vínculo e registrar leitura, inclusive para versão anterior. Bloquear arquivos descartados, pedido de outro titular e nova leitura após transferência. Resposta binária do Storage após auditoria. Reautorizar cada leitura. Um objeto descartado ou de outro pedido recebe 404. Não expor chave ou endereço do armazenamento.
+         * @description Titular ou responsável atual. Resposta binária PDF, JPEG ou PNG transmitida pela API, sem cache. Revalidar vínculo e registrar leitura, inclusive para versão anterior. Bloquear arquivos descartados, pedido de outro titular e nova leitura após transferência. Resposta binária do Storage após auditoria. Reautorizar cada leitura. Um objeto descartado ou de outro pedido recebe 404. Não expor chave ou endereço do armazenamento. Responder com Content-Disposition inline, nome gerado pela API no formato pedido-{id}-arquivo-{arquivoId} e extensão do tipo, e X-Content-Type-Options nosniff. O cliente lê a resposta como Blob e a exibe em nova aba. Um erro continua em JSON.
          */
         get: operations["abrirArquivo"];
         put?: never;
@@ -689,7 +689,7 @@ export interface paths {
         put?: never;
         /**
          * Retificar observação
-         * @description Responsável atual. Correção e justificativa vinculadas ao evento original. Acrescenta evento interno sem alterar status nem mensagem pública. Proibir edição do evento original, referência cruzada ou justificativa vazia. Sem responsável disponível, não retificar. Registrar correção e justificativa juntas na observação interna. Acrescentar um evento, preservando a versão do pedido e a mensagem pública. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.
+         * @description Responsável atual. Correção e justificativa vinculadas ao evento original. Acrescenta evento interno sem alterar status nem mensagem pública. Proibir edição do evento original, referência cruzada ou justificativa vazia. Sem responsável disponível, não retificar. Registrar correção e justificativa juntas na observação interna. Acrescentar um evento, preservando a versão do pedido e a mensagem pública. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. Sem chave de repetição. Após resposta perdida, reler a auditoria em S28 antes de permitir novo envio. Não reenviar automaticamente.
          */
         post: operations["retificarObservacao"];
         delete?: never;
@@ -793,9 +793,11 @@ export interface components {
         Erro: {
             codigo: string;
             mensagem: string;
+            /** @description Um item por campo recusado. campo usa o nome da propriedade do corpo ou do parâmetro de consulta, ponto para propriedade interna e índice a partir de zero entre colchetes para item de lista, como identidade.referencias[0]. */
             erros?: {
                 campo: string;
-                codigo: string;
+                /** @enum {string} */
+                codigo: "CAMPO_INVALIDO" | "FORA_DA_FAIXA" | "SENHA_EXCEDE_BYTES" | "REFERENCIA_EXPIRADA";
                 mensagem: string;
             }[];
         };
@@ -917,7 +919,7 @@ export interface components {
              * Format: binary
              * @description Um PDF, JPEG ou PNG de 1 a 5.000.000 bytes. No exemplo o marcador representa os bytes do arquivo.
              */
-            arquivo: string;
+            arquivo: Blob;
         };
         UploadPendencia: {
             /** @constant */
@@ -932,7 +934,7 @@ export interface components {
              * Format: binary
              * @description Um PDF, JPEG ou PNG de 1 a 5.000.000 bytes. No exemplo o marcador representa os bytes do arquivo.
              */
-            arquivo: string;
+            arquivo: Blob;
         };
         EnviarArquivoEntrada: components["schemas"]["UploadInicial"] | components["schemas"]["UploadPendencia"];
         EnviarArquivoSaida: {
@@ -1002,6 +1004,8 @@ export interface components {
         ArquivoConfirmado: {
             /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             arquivoId: string;
+            /** @description Nome informado no envio de S12, sem caminho. Exibir como texto. Não usar em cabeçalhos nem em endereços. */
+            nomeOriginal: string;
             /** @enum {string} */
             tipoMime: "application/pdf" | "image/jpeg" | "image/png";
             tamanhoBytes: number;
@@ -3805,12 +3809,22 @@ export interface operations {
                      * @example no-store
                      */
                     "Cache-Control"?: "no-store";
+                    /**
+                     * @description Exibir no navegador. O nome é gerado pela API a partir dos IDs e do tipo, sem usar o nome informado no envio.
+                     * @example inline; filename="pedido-1042-arquivo-66.pdf"
+                     */
+                    "Content-Disposition": string;
+                    /**
+                     * @description O navegador usa o tipo declarado, sem inferir pelo conteúdo.
+                     * @example nosniff
+                     */
+                    "X-Content-Type-Options": "nosniff";
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/pdf": string;
-                    "image/jpeg": string;
-                    "image/png": string;
+                    "application/pdf": Blob;
+                    "image/jpeg": Blob;
+                    "image/png": Blob;
                 };
             };
             401: components["responses"]["Falha401_11"];
