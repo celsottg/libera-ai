@@ -80,3 +80,31 @@ for (const layer of ['domain', 'application']) {
       false,
     ));
 }
+
+for (const layer of ['domain', 'application']) {
+  for (const [name, code] of [
+    ['Date.now()', 'void Date.now();'],
+    ['new Date()', 'void new Date();'],
+    ['Date() sem argumentos', 'void Date();'],
+    ['relógio por globalThis', 'void globalThis.Date["now"]();'],
+    ['fetch direto', 'void fetch("/contexto");'],
+    ['fetch por propriedade', 'void globalThis.fetch("/contexto");'],
+  ]) {
+    test(`API ${layer} rejeita ${name}`, () =>
+      check(`apps/api/src/modules/credito/${layer}/example.ts`, code, true));
+  }
+
+  test(`API ${layer} permite construir data a partir de instante`, () =>
+    check(
+      `apps/api/src/modules/credito/${layer}/example.ts`,
+      'const instante = 0; void new Date(instante);',
+      false,
+    ));
+}
+
+test('adaptador da API pode acessar relógio e transporte', () =>
+  check(
+    'apps/api/src/infra/example.ts',
+    'void Date.now(); void new Date(); void fetch("/contexto");',
+    false,
+  ));

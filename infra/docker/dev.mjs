@@ -1,9 +1,13 @@
 import { spawnSync } from 'node:child_process';
 import { createHmac, randomBytes } from 'node:crypto';
 import {
+  closeSync,
   existsSync,
   linkSync,
+  openSync,
   readFileSync,
+  realpathSync,
+  renameSync,
   statSync,
   unlinkSync,
   writeFileSync,
@@ -19,7 +23,7 @@ const envFile = resolve(
 );
 const secret = () => randomBytes(24).toString('hex');
 const label = 'io.libera-ai.local-project';
-const requiredSecrets = [
+const legacySecrets = [
   'POSTGRES_PASSWORD',
   'SUPABASE_JWT_SECRET',
   'SUPABASE_ANON_KEY',
@@ -30,6 +34,8 @@ const requiredSecrets = [
   'DEMO_PASSWORD',
   'DEMO_RECOVERY_ANSWER',
 ];
+
+const preSessionKey = 'PRE_SESSAO_SECRET';
 
 class LocalError extends Error {}
 
@@ -132,6 +138,7 @@ function readLocalEnvironment(create) {
       SEED_DATABASE_URL: url('libera_seed'),
       DEMO_PASSWORD: secret(),
       DEMO_RECOVERY_ANSWER: secret(),
+      [preSessionKey]: secret(),
     };
     const temporary = `${envFile}.${secret()}.tmp`;
     writeFileSync(
@@ -163,7 +170,7 @@ function readLocalEnvironment(create) {
     const missing = [
       'LIBERA_PROJECT',
       'LIBERA_WEB_PORT',
-      ...requiredSecrets,
+      ...legacySecrets,
     ].find((key) => !values[key]?.trim());
     if (missing)
       throw new LocalError(
@@ -189,7 +196,67 @@ function readLocalEnvironment(create) {
     throw new LocalError(
       'LIBERA_WEB_PORT diverge do arquivo de ambiente existente.',
     );
+  if (create && !Object.hasOwn(values, preSessionKey))
+    values[preSessionKey] = upgradeLocalEnvironment();
+  if (create && values[preSessionKey]?.trim().length < 32)
+    throw new LocalError(
+      'Restaure PRE_SESSAO_SECRET no arquivo de ambiente original. O segredo deve ter pelo menos 32 caracteres.',
+    );
   return values;
+}
+
+function upgradeLocalEnvironment() {
+  const path = realpathSync(envFile);
+  const lock = `${path}.t03.lock`;
+  let descriptor;
+  try {
+    descriptor = openSync(lock, 'wx', 0o600);
+  } catch (error) {
+    if (error.code === 'EEXIST')
+      throw new LocalError(
+        `Trava do arquivo de ambiente: ${lock}. Aguarde a atualização em andamento. Remova a trava somente se não houver outro processo dev:up usando este arquivo e repita a subida.`,
+      );
+    throw error;
+  }
+  try {
+    const file = statSync(path);
+    if (
+      !file.isFile() ||
+      (process.platform !== 'win32' && (file.mode & 0o077) !== 0)
+    )
+      throw new LocalError(
+        'O arquivo de ambiente mudou. Confira as permissões e repita a subida.',
+      );
+    const previous = readFileSync(path);
+    const current = parseEnv(previous.toString('utf8'));
+    if (Object.hasOwn(current, preSessionKey)) return current[preSessionKey];
+    if (
+      ['LIBERA_PROJECT', 'LIBERA_WEB_PORT', ...legacySecrets].some(
+        (key) => !current[key]?.trim(),
+      )
+    )
+      throw new LocalError(
+        'O arquivo de ambiente mudou. Restaure o arquivo original antes de subir.',
+      );
+
+    const value = secret();
+    const separator = previous.at(-1) === 10 ? '' : '\n';
+    const complete = Buffer.concat([
+      previous,
+      Buffer.from(`${separator}${preSessionKey}=${value}\n`),
+    ]);
+    const temporary = `${path}.${secret()}.tmp`;
+    writeFileSync(temporary, complete, { flag: 'wx', mode: 0o600 });
+    try {
+      renameSync(temporary, path);
+    } finally {
+      if (existsSync(temporary)) unlinkSync(temporary);
+    }
+    return value;
+  } finally {
+    closeSync(descriptor);
+    unlinkSync(lock);
+  }
 }
 
 function validateOptions(project, port) {
@@ -222,13 +289,19 @@ function main() {
   const downDefaults =
     command === 'down'
       ? Object.fromEntries(
-          requiredSecrets.map((name) => [name, 'unused-during-down']),
+          [...legacySecrets, preSessionKey].map((name) => [
+            name,
+            'unused-during-down',
+          ]),
         )
       : {};
   const env = {
     ...process.env,
     ...values,
     ...downDefaults,
+    API_DOCS_LOCAL: 'true',
+    API_TRUST_PROXY_HOPS: '1',
+    API_ORIGINS: `http://127.0.0.1:${values.LIBERA_WEB_PORT},http://localhost:${values.LIBERA_WEB_PORT}`,
     LIBERA_WEB_PORT: command === 'down' ? '8080' : values.LIBERA_WEB_PORT,
   };
   const compose = (part, args, options) =>

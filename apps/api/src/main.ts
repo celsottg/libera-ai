@@ -1,10 +1,48 @@
 import 'reflect-metadata';
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
+import { criarAplicacao } from './app';
+import { BancoPostgres } from './infra/banco-postgres';
+import { codigoSeguro } from './infra/diagnostico';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  await app.listen(process.env.PORT ?? 3000);
+async function iniciar() {
+  const {
+    PRE_SESSAO_SECRET = '',
+    API_ORIGINS = '',
+    API_TRUST_PROXY_HOPS = '0',
+    API_DOCS_LOCAL,
+    API_DATABASE_URL,
+    PORT = '3000',
+  } = process.env;
+  const app = await criarAplicacao({
+    configuracao: {
+      segredoPreSessao: PRE_SESSAO_SECRET,
+      origens: API_ORIGINS
+        ? API_ORIGINS.split(',').map((origem) => origem.trim())
+        : [],
+      saltosProxy: /^\d+$/.test(API_TRUST_PROXY_HOPS)
+        ? Number(API_TRUST_PROXY_HOPS)
+        : NaN,
+      docsLocal: API_DOCS_LOCAL === 'true',
+    },
+    banco: API_DATABASE_URL ? new BancoPostgres(API_DATABASE_URL) : undefined,
+  });
+  app.enableShutdownHooks();
+  await app.listen(Number(PORT));
 }
 
-void bootstrap();
+void iniciar().catch((erro: unknown) => {
+  if (
+    (erro instanceof Error && erro.message.startsWith('Configure API_')) ||
+    (erro instanceof Error &&
+      erro.message.startsWith('Configure PRE_SESSAO_SECRET'))
+  )
+    console.error(erro.message);
+  else {
+    const codigo = codigoSeguro(erro);
+    console.error(
+      codigo
+        ? `Não foi possível iniciar a API (${codigo}).`
+        : 'Não foi possível iniciar a API.',
+    );
+  }
+  process.exitCode = 1;
+});

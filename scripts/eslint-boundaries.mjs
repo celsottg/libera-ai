@@ -168,7 +168,7 @@ export const boundaries = {
     const web = from(webRoot, filename);
     if (!api && !inside(web)) return {};
 
-    const restrictFetch = !api && !web.startsWith('shared/api/');
+    const restrictFetch = api || !web.startsWith('shared/api/');
     const source = context.sourceCode;
     const report = (node, message) => context.report({ node, message });
 
@@ -227,8 +227,11 @@ export const boundaries = {
       return node?.type === 'Identifier' && !binding(node)?.defs.length;
     }
 
-    const fetchMessage =
-      'A comunicação HTTP da web usa o cliente de shared/api.';
+    const fetchMessage = api
+      ? 'O núcleo da API acessa serviços externos por portas.'
+      : 'A comunicação HTTP da web usa o cliente de shared/api.';
+    const clockMessage =
+      'O núcleo da API recebe o instante pela porta de relógio.';
 
     function isGlobalObject(node) {
       return globalObjects.has(node?.name) && globalReference(node);
@@ -246,8 +249,22 @@ export const boundaries = {
       );
     }
 
-    function isFetchKey(key, computed) {
-      return (computed ? literal(key) : (key.name ?? literal(key))) === 'fetch';
+    function memberKey(key, computed) {
+      return computed ? literal(key) : (key.name ?? literal(key));
+    }
+
+    function isGlobalDate(node) {
+      return (
+        (node?.name === 'Date' && globalReference(node)) ||
+        (node?.type === 'MemberExpression' &&
+          isGlobalObjectOrAlias(node.object) &&
+          memberKey(node.property, node.computed) === 'Date')
+      );
+    }
+
+    function checkDateCall(node) {
+      if (api && node.arguments.length === 0 && isGlobalDate(node.callee))
+        report(node, clockMessage);
     }
 
     function checkFetchDestructuring(pattern, value) {
@@ -257,7 +274,7 @@ export const boundaries = {
       for (const property of pattern.properties) {
         if (
           property.type === 'Property' &&
-          isFetchKey(property.key, property.computed)
+          memberKey(property.key, property.computed) === 'fetch'
         ) {
           report(property, fetchMessage);
         }
@@ -285,7 +302,9 @@ export const boundaries = {
           dependency(node, literal(node.source), false);
         }
       },
+      NewExpression: checkDateCall,
       CallExpression(node) {
+        checkDateCall(node);
         if (
           node.callee.type === 'Identifier' &&
           node.callee.name === 'require' &&
@@ -313,12 +332,11 @@ export const boundaries = {
           }
         },
         MemberExpression(node) {
-          if (
-            isGlobalObjectOrAlias(node.object) &&
-            isFetchKey(node.property, node.computed)
-          ) {
+          const key = memberKey(node.property, node.computed);
+          if (key === 'fetch' && isGlobalObjectOrAlias(node.object))
             report(node, fetchMessage);
-          }
+          if (api && key === 'now' && isGlobalDate(node.object))
+            report(node, clockMessage);
         },
         VariableDeclarator(node) {
           checkFetchDestructuring(node.id, node.init);

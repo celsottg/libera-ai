@@ -21,7 +21,7 @@ Com Docker e o plugin Compose em execução, rode na raiz:
 pnpm dev:up
 ```
 
-O comando gera os segredos locais em `infra/docker/.env` com permissão `0600`, prepara as redes locais, inicia o PostgreSQL, Auth e Storage, aplica as migrações, cria os exemplos fictícios e sobe a API e a web. Acesse [127.0.0.1:8080](http://127.0.0.1:8080). O proxy encaminha `/api/` para o NestJS, que responde 404 enquanto as rotas estiverem pendentes. Só a web publica uma porta, limitada à interface de loopback. A web e a API compartilham a rede de entrada. O Supabase fica em uma rede interna separada, à qual só a API e as tarefas de banco se conectam.
+O comando gera os segredos locais em `infra/docker/.env` com permissão `0600`, prepara as redes locais, inicia o PostgreSQL, Auth e Storage, aplica as migrações, cria os exemplos fictícios e sobe a API e a web. Acesse [127.0.0.1:8080](http://127.0.0.1:8080). O NestJS expõe o contexto anônimo em `GET /api/v1/contexto` e a [documentação Swagger local](http://127.0.0.1:8080/api/docs). A sonda `GET /api/saude` verifica o PostgreSQL pela rede interna da pilha e é bloqueada no proxy público. Só a web publica uma porta, limitada à interface de loopback. A web e a API compartilham a rede de entrada. O Supabase fica em uma rede interna separada, à qual só a API e as tarefas de banco se conectam.
 
 O catálogo começa com Crédito pessoal, Consignado e Financiamento de veículos. A carga cria `cliente@example.test`, `analista1@example.test` e `analista2@example.test` no Supabase Auth. A senha inicial local é `DEMO_PASSWORD` no arquivo gerado. A resposta fictícia do cliente à pergunta sobre o primeiro animal é `DEMO_RECOVERY_ANSWER`, gerada por instalação no mesmo arquivo. O banco guarda somente seu hash Argon2id com sal individual. Os analistas começam com a pergunta pendente. O bucket `comprovantes` é privado. Repetir `pnpm dev:up` mantém os dados, as identidades e os segredos existentes. Se o nome, a taxa ou a vigência de uma versão inicial estiverem divergentes no banco, a carga interrompe e preserva a linha para conferência.
 
@@ -30,7 +30,7 @@ O catálogo começa com Crédito pessoal, Consignado e Financiamento de veículo
 - Para uma instância paralela, informe um `LIBERA_PROJECT` exclusivo, uma `LIBERA_WEB_PORT` livre e um `LIBERA_ENV_FILE` em diretório já existente. Dentro do checkout, use um nome `.env` ou `.env.*` para o arquivo de segredos. Use os mesmos valores ao encerrar. Consulte [as opções locais](.env.example).
 - Com Podman rootless, aponte `DOCKER_HOST` para o socket compatível em execução e use `LIBERA_BUILD_ENGINE=podman` para construir as imagens.
 
-Conserve o arquivo de ambiente junto da instalação. Se o arquivo estiver ausente ou incompleto, restaure o original pelo mesmo caminho antes de subir novamente. Os volumes existentes dependem das credenciais e chaves originais. Mantenha a permissão `0600` em POSIX. Se a permissão estiver aberta, corrija-a com `chmod 600` no arquivo. Use `dev:down --volumes` somente quando quiser descartar a instalação e seus dados.
+Conserve o arquivo de ambiente junto da instalação. Ao subir uma instalação completa da T02, o comando acrescenta `PRE_SESSAO_SECRET` ao arquivo de modo atômico e preserva seu conteúdo anterior. Se o arquivo estiver ausente ou incompleto, restaure o original pelo mesmo caminho antes de subir novamente. Os volumes existentes dependem das credenciais e chaves originais. Mantenha a permissão `0600` em POSIX. Se a permissão estiver aberta, corrija-a com `chmod 600` no arquivo. Use `dev:down --volumes` somente quando quiser descartar a instalação e seus dados.
 
 Em caso de falha, `dev:up` informa a etapa, o resultado do comando e, quando disponíveis, o estado e a saúde dos serviços. Mantenha privados os logs internos do PostgreSQL, inclusive os da inicialização da imagem Supabase.
 
@@ -44,14 +44,24 @@ Para alterar o modelo, gere a diferença entre o esquema anterior e o novo com `
 
 ### Executar web e API sem contêineres
 
-Abra dois terminais na raiz para iniciar as aplicações.
+No terminal da API, configure a origem do Vite e gere um segredo local antes da primeira execução. Reutilize um segredo local estável para preservar pré-sessões entre reinícios.
 
 ```sh
+export PRE_SESSAO_SECRET="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("hex"))')"
+export API_ORIGINS=http://localhost:5173
+export API_DOCS_LOCAL=true
 pnpm dev:api
-pnpm dev:web
 ```
 
-A web abre em [localhost:5173](http://localhost:5173). O Vite encaminha `/api` para a API em `localhost:3000`. A API aceita `PORT` para ajustar a porta, e o proxy de desenvolvimento usa a porta padrão. O bootstrap do NestJS responde 404 a rotas ainda indisponíveis.
+Em outro terminal, execute `pnpm dev:web` e abra [localhost:5173](http://localhost:5173). O Vite encaminha `/api` para a API em `localhost:3000`. O processo da API aceita `PORT` para ajustar a porta. Nesse caso, ajuste também o proxy de desenvolvimento.
+
+- `PRE_SESSAO_SECRET` tem pelo menos 32 caracteres. A pré-sessão anônima vale 12 horas a partir da emissão.
+- `API_ORIGINS` é uma lista de origens HTTP ou HTTPS exatas, separadas por vírgula. O Docker local configura `127.0.0.1` e `localhost` na porta publicada. Para origens HTTPS, o cookie usa `Secure`.
+- `API_DOCS_LOCAL=true` abre a interface e os arquivos do contrato em `/api/docs`. O valor padrão deixa a documentação fechada.
+- `API_DATABASE_URL` aponta para um PostgreSQL de desenvolvimento acessível com a credencial de execução. Sem a URL, AP1 e Swagger local funcionam, e a sonda responde 503.
+- `API_TRUST_PROXY_HOPS` vale 0 por padrão. O Docker local configura um salto, e o nginx sobrescreve o endereço encaminhado com o endereço do cliente.
+
+Consulte as [evidências da T03](docs/desenvolvimento/t03.md).
 
 | Comando                    | O que executa                                                                    |
 | -------------------------- | -------------------------------------------------------------------------------- |
