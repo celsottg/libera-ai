@@ -81,7 +81,7 @@ A integração e o aceite precisam de Docker. Com Podman rootless, use também `
 
 Fora de `shared/api`, a regra de arquitetura detecta usos de `fetch` global, incluindo acesso por propriedade, desestruturação e aliases declarados com `const` diretamente a partir de objetos globais. Na revisão de código, confira também `XMLHttpRequest`, `navigator.sendBeacon` e aliases indiretos.
 
-O cliente interno `@libera-ai/api-client` expõe os tipos do contrato e a fábrica `createApiClient` sobre `openapi-fetch` com base `/api/v1`. Na web, a instância do cliente pertence a `shared/api`. Mudanças no contrato devem atualizar JSON, YAML e o arquivo gerado `packages/api-client/src/schema.d.ts` no mesmo PR. O check acusa modificações no JSON que afetam apenas descrições, inclusive em operações técnicas excluídas do cliente.
+O cliente interno `@libera-ai/api-client` expõe os tipos do contrato e a fábrica `createApiClient` sobre `openapi-fetch` com base `/api/v1`. Na web, a instância do cliente pertence a `shared/api`. No cliente, arquivos são `Blob`. Para enviar em S12, passe `bodySerializer: paraFormData`. Para ler em S27, use `parseAs: 'blob'`. Mudanças no contrato devem atualizar JSON, YAML e o arquivo gerado `packages/api-client/src/schema.d.ts` no mesmo PR. O check acusa modificações no JSON que afetam apenas descrições, inclusive em operações técnicas excluídas do cliente.
 
 Com Docker disponível, execute os validadores do contrato na raiz. Para usar Podman, acrescente `CONTAINER_ENGINE=podman` antes de cada comando.
 
@@ -212,7 +212,7 @@ O catálogo aprovado de 44 rotas relaciona métodos, caminhos, permissões e tes
 
 #### Contratos aprovados da API
 
-A referência dos 44 contratos cobre 41 caminhos. A especificação OpenAPI 3.1 `1.0.3` está disponível em [JSON](docs/api/openapi.json) e [YAML](docs/api/openapi.yaml). Os 44 contratos foram aprovados no plano v0.39 e revisados na v0.40, na v0.45 e na v0.48, com 40 operações para o frontend e 4 operações técnicas. O cliente TypeScript já é gerado a partir do contrato. A implementação dos endpoints segue a ordem do backlog.
+A referência dos 44 contratos cobre 41 caminhos. A especificação OpenAPI 3.1 `1.0.4` está disponível em [JSON](docs/api/openapi.json) e [YAML](docs/api/openapi.yaml). Os 44 contratos foram aprovados no plano v0.39 e revisados na v0.40, na v0.45, na v0.48 e na v0.49, com 40 operações para o frontend e 4 operações técnicas. O cliente TypeScript já é gerado a partir do contrato. A implementação dos endpoints segue a ordem do backlog.
 
 O servidor padrão é `/api/v1`. As quatro operações técnicas substituem essa base por `/api` e têm `x-cliente-web: false`. Excluí-las ao gerar o cliente TypeScript da aplicação. O Swagger apresentará os 44 contratos.
 
@@ -250,6 +250,20 @@ A revisão 1.0.3 mantém as 44 operações e os mesmos caminhos. Foi aprovada na
 - **A11 · Limite do proxy.** Acima de 6.000.000 bytes no corpo, o proxy responde 413 antes da API e a resposta pode vir sem JSON. O cliente decide pelo status.
 - **A12 · Cenários do pedido #1042.** Os exemplos de S14 no catálogo de rotas trazem o campo `tipo`, e cada recorte de resposta aponta para o contrato completo.
 - **S28 · Aprovação.** O exemplo do evento de aprovação usa `observacaoAuditoria: null`, porque S20 não recebe observação interna.
+
+#### Revisão dos contratos · melhorias opcionais do P2
+
+A revisão 1.0.4 mantém as 44 operações e os mesmos caminhos. Foi aprovada na v0.49, pelo ticket P2. Das nove sugestões opcionais da revisão, seis entraram e três foram descartadas.
+
+- **O2 · Pergunta do cliente.** Em ID04, `configurarPergunta` é sempre `false` para `CLIENTE`, como em AP1.
+- **O3 · Limites do catálogo.** CR01 só devolve limites dentro da faixa aceita em CR02 e S01, de R$ 1.000 a R$ 50.000 e de 6 a 48 parcelas.
+- **O4 · Evolução da v1.** Respostas podem ganhar campos opcionais e códigos de erro. O consumidor ignora campos que não conhece e mostra a mensagem recebida para um código desconhecido. Remover, renomear ou tornar algo obrigatório exige duas publicações, com as duas formas aceitas entre elas. Os esquemas continuam estritos, e o acréscimo entra no contrato e no cliente antes de a API enviá-lo.
+- **O5 · Resposta perdida.** S16 e S29 não têm chave de repetição. Reler S15 ou S28 antes de permitir novo envio. Em ID01, orientar a tentativa de login antes de repetir o cadastro.
+- **O6 · Arquivos.** S27 responde com `Content-Disposition: inline`, nome gerado pela API no formato `pedido-1042-arquivo-66.pdf` e `X-Content-Type-Options: nosniff`. A web lê a resposta como `Blob` e a mostra em nova aba. S12 é enviado como `FormData`.
+- **O8 · Erros de campo.** `erros[].campo` usa o nome da propriedade, ponto para propriedade interna e índice a partir de zero entre colchetes, como `identidade.referencias[0]`. `erros[].codigo` é `CAMPO_INVALIDO`, `FORA_DA_FAIXA`, `SENHA_EXCEDE_BYTES` ou `REFERENCIA_EXPIRADA`.
+- **S03 · Nome do arquivo.** Cada arquivo confirmado traz `nomeOriginal`, de 1 a 255 caracteres e sem caminho. É o nome informado no envio de S12 e serve só para exibição.
+
+Descartadas. **O1**, porque as variantes já são distinguidas por um campo fixo e o cliente gerado compila sem `discriminator`. **O7**, porque a ordem das partes do formulário não altera o resultado. **O9**, porque o projeto é acadêmico e o contrato não estipula a duração da sessão. `expiraEm` continua em ID04 como informação do servidor.
 
 Para conferir os esquemas e exemplos na pasta de planejamento, execute `bash docs/api/validar.sh` com Docker. O ensaio usa um contêiner temporário com acesso à internet para instalar as ferramentas de validação. A execução local foi conferida com `CONTAINER_ENGINE=podman bash docs/api/validar.sh`. O ensaio compara os documentos JSON e YAML, confere os caminhos e verifica exemplos, limites, rejeições e sete cenários do painel. Também confere as regras declaradas de A1 a A11 e o exemplo de S28. Execute `bash docs/api/validar-cliente.sh` para gerar tipos temporários e compilar ID09 → ID10 → ID11 em modo estrito com e sem marcadores de leitura e escrita. Ambos os scripts aceitam `CONTAINER_ENGINE=podman` e precisam de internet para instalar dependências. O segundo usa openapi-typescript e openapi-fetch apenas no ensaio. Os testes de autorização, persistência e concorrência da aplicação continuam previstos no plano de TDD.
 
@@ -336,7 +350,7 @@ O design system aprovado define a aparência comum e os 22 componentes de `share
 
 ### Frontend · protótipos das jornadas
 
-Os dois protótipos percorrem o pedido fictício #1042 com os componentes do design system e seguem o contrato 1.0.3.
+Os dois protótipos percorrem o pedido fictício #1042 com os componentes do design system e seguem o contrato 1.0.4.
 
 - Jornada do cliente, aprovada na v0.44. Da página inicial à contratação, com 15 telas em 390 px e 3 em 1280 px.
 - Jornada do analista, aprovada na v0.45. Do primeiro acesso à decisão, à auditoria e aos indicadores, com 12 telas em 1280 px e 3 em 390 px.
@@ -345,7 +359,7 @@ A analista pode enviar uma mensagem junto da proposta. O cliente a lê na propos
 
 ### Frontend · integração das telas com os contratos
 
-A integração aprovada liga as 15 telas às 40 operações do cliente web e define a reação aos 47 códigos de erro do contrato 1.0.3. As decisões IT-01 a IT-06 foram aprovadas na v0.46 e não alteram os contratos. Com elas, a modelagem do frontend está concluída.
+A integração aprovada liga as 15 telas às 40 operações do cliente web e define a reação aos 47 códigos de erro do contrato 1.0.4. As decisões IT-01 a IT-06 foram aprovadas na v0.46 e não alteram os contratos. Com elas, a modelagem do frontend está concluída.
 
 - **IT-01 · Cache.** Nove chaves de consulta. Toda escrita no pedido relê S03, que devolve a `versao` da ação seguinte.
 - **IT-02 · Atualização.** Sem consulta em intervalos. Reler ao voltar à aba do navegador e depois de cada escrita. Conversa e Fila têm o botão Atualizar.
@@ -354,7 +368,7 @@ A integração aprovada liga as 15 telas às 40 operações do cliente web e def
 - **IT-05 · Chaves.** Um UUID por intenção de envio ou de entrega, só em memória, mantido nas correções feitas antes do registro.
 - **IT-06 · Arquivos.** Conferir tipo, tamanho e quantidade na web antes de S12. Abrir por S27 a cada clique, sem cache.
 
-O contrato 1.0.3 resolveu dois pontos levantados na integração, o tempo de análise e o exemplo de S28. Dois continuam sem decisão: S27 não fixa como o arquivo é aberto (P2) e AP1 não devolve o nome do usuário (P3).
+O contrato 1.0.3 resolveu dois pontos levantados na integração, o tempo de análise e o exemplo de S28. O contrato 1.0.4 fixou como S27 abre o arquivo. Um continua sem decisão: AP1 não devolve o nome do usuário (P3).
 
 ## Backlog de desenvolvimento
 

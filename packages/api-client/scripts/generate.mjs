@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import openapiTS, { astToString, COMMENT_HEADER } from 'openapi-typescript';
+import ts from 'typescript';
 
 const input = new URL('../../../docs/api/openapi.json', import.meta.url);
 const output = new URL('../src/schema.d.ts', import.meta.url);
@@ -29,7 +30,15 @@ const digest = createHash('sha256').update(source).digest('hex');
 const generated =
   COMMENT_HEADER +
   `// SHA-256 de docs/api/openapi.json: ${digest}\n\n` +
-  astToString(await openapiTS(spec));
+  astToString(
+    await openapiTS(spec, {
+      // Arquivos trafegam como Blob no envio de S12 e na leitura de S27.
+      transform: (schema) =>
+        schema.format === 'binary'
+          ? ts.factory.createTypeReferenceNode('Blob')
+          : undefined,
+    }),
+  );
 
 if (process.argv.includes('--check')) {
   const current = await readFile(output, 'utf8').catch((error) => {

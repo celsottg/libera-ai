@@ -1,15 +1,16 @@
 openapi: 3.1.0
 info:
   title: Libera Aí · API completa do MVP
-  version: 1.0.3
+  version: 1.0.4
   description: Modelagem das 44 operações em 41 caminhos. Contratos e decisões CT-01 a CT-08 aprovados no plano v0.39. Revisão A1 a
     A6 aprovada na v0.40. Revisão 1.0.2 aprovada na v0.45 com a mensagem opcional ao cliente em S20 (CT-09). Revisão 1.0.3 aprovada
-    na v0.48 com A7 a A12 e a correção do exemplo de S28. Servidor padrão /api/v1. OP1 a OP4 substituem a base por /api e ficam fora
-    do cliente web. O contrato descreve a VPS. Em Docker local a documentação permite testar os métodos autorizados por perfil. Exemplos
-    fictícios e independentes. Antes de enviar dados, obter contexto e CSRF em GET /api/v1/contexto. Textos de negócio em NFC com quebras
-    normalizadas e espaços externos removidos. A API determina o ator e ignora valores derivados nos cálculos do cliente. Nas rotas
-    protegidas, resolver a sessão antes de conferir o CSRF e o vínculo antes de informar estado ou versão. Normalizar antes de validar
-    os limites de texto. Senhas e referências opacas permanecem exatas.
+    na v0.48 com A7 a A12 e a correção do exemplo de S28. Revisão 1.0.4 aprovada pelo ticket P2 com a abertura de arquivos, o nome original
+    em S03, o formato dos erros de campo, os limites do catálogo e a evolução da v1. Servidor padrão /api/v1. OP1 a OP4 substituem a
+    base por /api e ficam fora do cliente web. O contrato descreve a VPS. Em Docker local a documentação permite testar os métodos autorizados
+    por perfil. Exemplos fictícios e independentes. Antes de enviar dados, obter contexto e CSRF em GET /api/v1/contexto. Textos de
+    negócio em NFC com quebras normalizadas e espaços externos removidos. A API determina o ator e ignora valores derivados nos cálculos
+    do cliente. Nas rotas protegidas, resolver a sessão antes de conferir o CSRF e o vínculo antes de informar estado ou versão. Normalizar
+    antes de validar os limites de texto. Senhas e referências opacas permanecem exatas.
 servers:
 - url: /api/v1
 paths:
@@ -33,6 +34,7 @@ paths:
         ID08 e novo contexto AP1. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor
         repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. Validar comprimento
         antes de reservar CPF e e-mail. O teto é 72 bytes UTF-8. Excesso gera 422 CAMPO_INVALIDO com erros[].codigo SENHA_EXCEDE_BYTES.
+        Após resposta perdida, orientar a tentativa de login em ID04 antes de repetir o cadastro. Não reenviar automaticamente.
       x-caso: ID01
       x-acesso: Somente visitante
       x-teste: Dois envios disputam o CPF com e-mails diferentes. Só um chega à criação externa. Repetir invertendo os campos e com
@@ -55,6 +57,7 @@ paths:
       - Conferir a tentativa e o UUID retornado. Vincular auth_id e ativar a conta em uma operação local condicional.
       - Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento
         feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.
+      - Após resposta perdida, orientar a tentativa de login em ID04 antes de repetir o cadastro. Não reenviar automaticamente.
       x-referencias: C01 · RN04 · D09 · M04 · P04
       x-entrada: Pré-sessão de AP1 e CSRF, sem sessão ativa. Nome, e-mail, CPF, senha, pergunta do catálogo e resposta fictícia diferente
         da senha. Cadastro público em uma etapa.
@@ -130,6 +133,7 @@ paths:
         do login for incerto, consultar AP1. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o
         texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. Validar
         comprimento antes de autenticar. O teto é 72 bytes UTF-8. Excesso gera 422 CAMPO_INVALIDO com erros[].codigo SENHA_EXCEDE_BYTES.
+        Para CLIENTE, configurarPergunta é sempre false, como em AP1.
       x-caso: ID04
       x-acesso: Somente visitante
       x-teste: Com senha válida e perfil local pendente, não emitir cookie. Na conta ativa, comprovar que a sessão pertence ao UUID
@@ -149,6 +153,7 @@ paths:
       - O 401 CREDENCIAIS_INVALIDAS se aplica apenas à autenticação de visitante. Se o resultado do login for incerto, consultar AP1.
       - Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento
         feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.
+      - Para CLIENTE, configurarPergunta é sempre false, como em AP1.
       x-referencias: C01 · D09 · T01 · T22 · I2 · I3
       x-entrada: Pré-sessão de AP1 e CSRF, sem sessão ativa. E-mail e senha. O servidor controla os limites por conta e origem.
       x-saida: Sessão local e perfil. Indicar ao analista se falta configurar a pergunta. Nenhum token do provedor vai ao React.
@@ -596,7 +601,8 @@ paths:
       - Sessao: []
       description: Cliente. Devolve código, nome, versão, taxa e limites. Uma lista vazia indica simulação indisponível. Sem sessão,
         negar a consulta. Omitir modalidades sem versão vigente. Se a lista ficar vazia, avisar que a simulação está indisponível. Uma
-        linha por código vigente. A versão é específica de cada modalidade. Não paginar.
+        linha por código vigente. A versão é específica de cada modalidade. Não paginar. Os limites devolvidos ficam dentro da faixa
+        aceita em CR02 e S01, de 100000 a 5000000 centavos e de 6 a 48 parcelas.
       x-caso: CR01
       x-acesso: Cliente
       x-teste: Criar duas versões do mesmo código. Um instante antes da mudança, devolver a antiga. No instante exato, devolver só a
@@ -605,6 +611,7 @@ paths:
       - Selecionar, por código, a versão com início de vigência mais recente que já tenha chegado. Ignorar versões futuras.
       - Devolver código, nome, versão, taxa e limites acadêmicos comuns. Crédito pessoal usa 100 pontos-base, consignado usa 80 e financiamento
         de veículos usa 120 no catálogo inicial.
+      - Os limites devolvidos ficam dentro da faixa aceita em CR02 e S01, de 100000 a 5000000 centavos e de 6 a 48 parcelas.
       x-referencias: C02 · D01 · D02 · CR-B
       x-entrada: Ator autenticado. O servidor fornece o instante de referência.
       x-saida: Modalidades disponíveis, de R$ 1.000 a R$ 50.000 e de 6 a 48 meses inteiros. Associar cada opção à versão exibida.
@@ -768,7 +775,8 @@ paths:
         gera 413, tipo inválido 415, conteúdo inconsistente 422. Limitar a 12 uploads por cliente por minuto. A confirmação não consome
         essa cota. Limite de 12 envios por cliente por minuto. As partes são campos independentes do formulário. Upload às 12h UTC,
         prazo inicial de 30 minutos. O destino pendente vem da rodada e do item de S03. Confirmar em S01 ou S14. Até lá, o objeto é
-        privado e temporário.
+        privado e temporário. Enviar como FormData, com um campo por propriedade e o arquivo como Blob. A ordem das partes é indiferente.
+        No cliente tipado, format binary corresponde a Blob.
       x-caso: S12
       x-acesso: Cliente
       x-teste: Aceitar exatamente 5 MB e rejeitar mais um byte. Um arquivo isolado não resolve a pendência. Uma referência de outro
@@ -781,6 +789,8 @@ paths:
         Antes de confirmar, permitir substituição e reenvio individual.
       - Entre 5.000.001 bytes de arquivo e o limite do proxy, a API responde 413 ARQUIVO_GRANDE em JSON. Acima desse limite, o proxy
         responde 413 e pode vir sem JSON. O cliente decide pelo status.
+      - Enviar como FormData, com um campo por propriedade e o arquivo como Blob. A ordem das partes é indiferente. No cliente tipado,
+        format binary corresponde a Blob.
       x-referencias: C03 · C05 · D07 · T22 · T24 · S-A · API-05
       x-entrada: Um arquivo por requisição, associado ao titular e à intenção inicial ou ao item pendente.
       x-saida: O arquivo fica disponível para compor S01 ou S14. Até três por item e versão, confirmados juntos.
@@ -1201,7 +1211,8 @@ paths:
         tempoAtivoMs já inclui o intervalo aberto até o instante da resposta. ultimoIntervalo informa se a contagem está em curso e
         identifica a pausa ou a retomada. Um cliente alheio recebe o mesmo 404 de pedido inexistente. Titular e responsável veem o CPF
         e as rendas mascarados. rendaComprovadaMascarada é null sem conferência vigente. O titular pode revelar o próprio valor em S26
-        sem receber o objeto conferencia ou justificativas internas.
+        sem receber o objeto conferencia ou justificativas internas. Cada arquivo confirmado traz nomeOriginal, o nome informado no
+        envio.
       x-caso: S03
       x-acesso: Titular ou responsável atual
       x-teste: Após uma reprovação, o JSON do titular omite a observação interna, o risco e a minuta. Uma consulta vencida não grava
@@ -1213,6 +1224,7 @@ paths:
         exclusivos do responsável.
       - Titular e responsável veem o CPF e as rendas mascarados. rendaComprovadaMascarada é null sem conferência vigente. O titular
         pode revelar o próprio valor em S26 sem receber o objeto conferencia ou justificativas internas.
+      - Cada arquivo confirmado traz nomeOriginal, o nome informado no envio.
       x-referencias: C04 · C08 · A01 · D11 e D16
       x-entrada: Protocolo e ator autenticado.
       x-saida: Detalhe por perfil. Se o prazo passou e a rotina atrasou, exibir Proposta vencida e bloquear respostas sem alterar o
@@ -1271,6 +1283,7 @@ paths:
                         confirmadaEm: '2026-12-17T12:05:00.000Z'
                         arquivos:
                         - arquivoId: '66'
+                          nomeOriginal: documento-ficticio-66.pdf
                           tipoMime: application/pdf
                           tamanhoBytes: 450000
                           disponivel: true
@@ -1284,6 +1297,7 @@ paths:
                         confirmadaEm: '2026-12-17T12:05:00.000Z'
                         arquivos:
                         - arquivoId: '67'
+                          nomeOriginal: documento-ficticio-67.pdf
                           tipoMime: application/pdf
                           tamanhoBytes: 450000
                           disponivel: true
@@ -1324,6 +1338,7 @@ paths:
                         confirmadaEm: '2026-12-17T12:05:00.000Z'
                         arquivos:
                         - arquivoId: '66'
+                          nomeOriginal: documento-ficticio-66.pdf
                           tipoMime: application/pdf
                           tamanhoBytes: 450000
                           disponivel: true
@@ -1337,6 +1352,7 @@ paths:
                         confirmadaEm: '2026-12-17T12:05:00.000Z'
                         arquivos:
                         - arquivoId: '67'
+                          nomeOriginal: documento-ficticio-67.pdf
                           tipoMime: application/pdf
                           tamanhoBytes: 450000
                           disponivel: true
@@ -1387,6 +1403,7 @@ paths:
                         confirmadaEm: '2026-12-17T12:05:00.000Z'
                         arquivos:
                         - arquivoId: '66'
+                          nomeOriginal: documento-ficticio-66.pdf
                           tipoMime: application/pdf
                           tamanhoBytes: 450000
                           disponivel: true
@@ -1400,6 +1417,7 @@ paths:
                         confirmadaEm: '2026-12-17T12:05:00.000Z'
                         arquivos:
                         - arquivoId: '67'
+                          nomeOriginal: documento-ficticio-67.pdf
                           tipoMime: application/pdf
                           tamanhoBytes: 450000
                           disponivel: true
@@ -2392,7 +2410,8 @@ paths:
         expiração estiver atrasada. Tentar comentar não muda o status nem grava o cancelamento. Pedidos encerrados também permitem apenas
         leitura. Somente enquanto aberto e dentro do prazo. Nenhuma alteração de versão ou sequência. Aplicar os passos de x-normalizacao
         por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas
-        e referências opacas exatamente como recebidas.
+        e referências opacas exatamente como recebidas. Sem chave de repetição. Após resposta perdida, reler a conversa em S15 antes
+        de permitir novo envio. Não reenviar automaticamente.
       x-caso: S16
       x-acesso: Titular ou responsável atual
       x-teste: Uma mensagem não atende a um item documental. Se a oferta vence às 10h e a rotina roda às 10h03, aceitar às 9h59min59s
@@ -2404,6 +2423,7 @@ paths:
       - Gravar texto, autor, perfil e horário na conversa.
       - Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento
         feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.
+      - Sem chave de repetição. Após resposta perdida, reler a conversa em S15 antes de permitir novo envio. Não reenviar automaticamente.
       x-referencias: C05 · A05 · D12 · T16 · S-B
       x-entrada: Pedido aberto e texto de 1 a 1.000 pontos de código após normalização.
       x-saida: Mensagem compartilhada. Nenhuma entrega documental é concluída.
@@ -3357,7 +3377,9 @@ paths:
       description: Titular ou responsável atual. Resposta binária PDF, JPEG ou PNG transmitida pela API, sem cache. Revalidar vínculo
         e registrar leitura, inclusive para versão anterior. Bloquear arquivos descartados, pedido de outro titular e nova leitura após
         transferência. Resposta binária do Storage após auditoria. Reautorizar cada leitura. Um objeto descartado ou de outro pedido
-        recebe 404. Não expor chave ou endereço do armazenamento.
+        recebe 404. Não expor chave ou endereço do armazenamento. Responder com Content-Disposition inline, nome gerado pela API no
+        formato pedido-{id}-arquivo-{arquivoId} e extensão do tipo, e X-Content-Type-Options nosniff. O cliente lê a resposta como Blob
+        e a exibe em nova aba. Um erro continua em JSON.
       x-caso: S27
       x-acesso: Titular ou responsável atual
       x-teste: Uma versão parcial confirmada é visível imediatamente. Repetir a leitura após transferência nega o acesso ao analista
@@ -3365,6 +3387,8 @@ paths:
       x-regras:
       - Verificar vínculo do ator e se o arquivo pertence à versão daquele pedido, inclusive para versões anteriores.
       - Registrar o acesso e transmitir pela API a partir do Storage privado. Autorizar cada leitura sem URL reutilizável.
+      - Responder com Content-Disposition inline, nome gerado pela API no formato pedido-{id}-arquivo-{arquivoId} e extensão do tipo,
+        e X-Content-Type-Options nosniff. O cliente lê a resposta como Blob e a exibe em nova aba. Um erro continua em JSON.
       x-referencias: C05 · A04 · D08 · D11
       x-entrada: Identificador do pedido e de um arquivo confirmado.
       x-saida: Conteúdo do arquivo solicitado. Não liberar temporários em preparação.
@@ -3399,6 +3423,20 @@ paths:
                 type: string
                 const: no-store
               example: no-store
+            Content-Disposition:
+              description: Exibir no navegador. O nome é gerado pela API a partir dos IDs e do tipo, sem usar o nome informado no envio.
+              required: true
+              schema:
+                type: string
+                pattern: ^inline; filename="pedido-[1-9][0-9]{0,17}-arquivo-[1-9][0-9]{0,17}\.(pdf|jpg|png)"$
+              example: inline; filename="pedido-1042-arquivo-66.pdf"
+            X-Content-Type-Options:
+              description: O navegador usa o tipo declarado, sem inferir pelo conteúdo.
+              required: true
+              schema:
+                type: string
+                const: nosniff
+              example: nosniff
           content:
             application/pdf:
               schema:
@@ -3666,7 +3704,8 @@ paths:
         status nem mensagem pública. Proibir edição do evento original, referência cruzada ou justificativa vazia. Sem responsável disponível,
         não retificar. Registrar correção e justificativa juntas na observação interna. Acrescentar um evento, preservando a versão
         do pedido e a mensagem pública. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto.
-        O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.
+        O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. Sem chave
+        de repetição. Após resposta perdida, reler a auditoria em S28 antes de permitir novo envio. Não reenviar automaticamente.
       x-caso: S29
       x-acesso: Responsável atual
       x-teste: Na versão 7 e sequência 3, retificar produz 7 e 4. O cliente continua vendo a mesma cronologia.
@@ -3675,6 +3714,7 @@ paths:
       - Acrescentar nota com autor, horário e referência ao original usando a próxima sequência do pedido.
       - Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento
         feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.
+      - Sem chave de repetição. Após resposta perdida, reler a auditoria em S28 antes de permitir novo envio. Não reenviar automaticamente.
       x-referencias: RN09 · D16 · M01
       x-entrada: Pedido, evento original do mesmo pedido e justificativa interna obrigatória.
       x-saida: Retificação interna. A decisão, o status e a mensagem pública permanecem intactos.
@@ -4545,11 +4585,19 @@ components:
             properties:
               campo:
                 type: string
+                pattern: ^[A-Za-z][A-Za-z0-9]*(\[(0|[1-9][0-9]*)\])?(\.[A-Za-z][A-Za-z0-9]*(\[(0|[1-9][0-9]*)\])?)*$
               codigo:
                 type: string
+                enum:
+                - CAMPO_INVALIDO
+                - FORA_DA_FAIXA
+                - SENHA_EXCEDE_BYTES
+                - REFERENCIA_EXPIRADA
               mensagem:
                 type: string
           minItems: 1
+          description: Um item por campo recusado. campo usa o nome da propriedade do corpo ou do parâmetro de consulta, ponto para
+            propriedade interna e índice a partir de zero entre colchetes para item de lista, como identidade.referencias[0].
     CadastrarClienteEntrada:
       type: object
       additionalProperties: false
@@ -4694,6 +4742,15 @@ components:
           type: string
           format: date-time
           pattern: Z$
+      if:
+        properties:
+          perfil:
+            type: string
+            const: CLIENTE
+      then:
+        properties:
+          configurarPergunta:
+            const: false
     ConfigurarPerguntaInicialEntrada:
       type: object
       additionalProperties: false
@@ -4888,16 +4945,20 @@ components:
                 description: Fração mensal de 0 a 0.10. Até 4 casas, sem expoente nem símbolo de porcentagem.
               valorMinCentavos:
                 type: integer
-                minimum: 1
+                minimum: 100000
+                maximum: 5000000
               valorMaxCentavos:
                 type: integer
-                minimum: 1
+                minimum: 100000
+                maximum: 5000000
               parcelasMin:
                 type: integer
-                minimum: 1
+                minimum: 6
+                maximum: 48
               parcelasMax:
                 type: integer
-                minimum: 1
+                minimum: 6
+                maximum: 48
           minItems: 0
         simulacaoDisponivel:
           type: boolean
@@ -5234,6 +5295,7 @@ components:
       additionalProperties: false
       required:
       - arquivoId
+      - nomeOriginal
       - tipoMime
       - tamanhoBytes
       - disponivel
@@ -5242,6 +5304,12 @@ components:
           type: string
           pattern: ^[1-9][0-9]{0,17}$
           description: ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint.
+        nomeOriginal:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: ^[^/\\]*[^/\\\s][^/\\]*$
+          description: Nome informado no envio de S12, sem caminho. Exibir como texto. Não usar em cabeçalhos nem em endereços.
         tipoMime:
           type: string
           enum:
@@ -8629,3 +8697,8 @@ x-precedencia:
   para corpo malformado.
 - Após acesso e validação, aplicar as prioridades específicas dos conflitos de estado e versão, depois as regras de negócio. Na gravação,
   revalidar autorização, estado e versão aplicável sob bloqueio. Não reenviar decisões automaticamente.
+x-compatibilidade:
+- Na v1, respostas podem ganhar campos opcionais e códigos de erro. O consumidor ignora campos que não conhece e, para códigos desconhecidos,
+  apresenta a mensagem recebida.
+- Remover, renomear ou tornar obrigatório um campo ou parâmetro exige duas publicações, com as duas formas aceitas entre elas.
+- Os esquemas mantêm additionalProperties false. Cada acréscimo entra no contrato e no cliente gerado antes de a API passar a enviá-lo.
