@@ -10,9 +10,11 @@ import {
   renameSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { createServer } from 'node:net';
+import { request as httpRequest } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -389,8 +391,72 @@ test(
       const apiResponse = await fetch(`http://127.0.0.1:${port}/api/`);
       assert.equal(apiResponse.status, 404);
       const apiBody = await apiResponse.json();
-      assert.equal(apiBody.statusCode, 404);
-      assert.equal(apiBody.error, 'Not Found');
+      assert.equal(apiBody.codigo, 'NAO_ENCONTRADO');
+      const rawGet = (path) =>
+        new Promise((resolve, reject) => {
+          const req = httpRequest({ host: '127.0.0.1', port, path }, (res) => {
+            let body = '';
+            res.setEncoding('utf8');
+            res.on('data', (chunk) => {
+              body += chunk;
+            });
+            res.on('end', () =>
+              resolve({
+                status: res.statusCode,
+                type: res.headers['content-type'],
+                body,
+              }),
+            );
+          });
+          req.on('error', reject);
+          req.end();
+        });
+      for (const path of [
+        '/api/saude',
+        '/api/saude/',
+        '/api/SAUDE',
+        '/api//saude',
+        '/api/%73aude',
+        '/api/v1/../saude',
+      ]) {
+        const resposta = await rawGet(path);
+        assert.equal(resposta.status, 404, path);
+        assert.match(resposta.type, /text\/html/, path);
+      }
+      const naoBloqueada = await rawGet('/api/saudex');
+      assert.equal(naoBloqueada.status, 404);
+      assert.equal(JSON.parse(naoBloqueada.body).codigo, 'NAO_ENCONTRADO');
+      const saudeInterna = () =>
+        JSON.parse(
+          compose(
+            'back',
+            'exec',
+            '-T',
+            'api',
+            'node',
+            '-e',
+            `fetch('http://127.0.0.1:3000/api/saude').then(async r => console.log(JSON.stringify({status:r.status,body:await r.json()}))).catch(() => process.exit(1))`,
+          ),
+        );
+      assert.equal(saudeInterna().status, 200);
+      compose('supabase', 'stop', 'db');
+      try {
+        const indisponivel = saudeInterna();
+        assert.equal(indisponivel.status, 503);
+        assert.equal(indisponivel.body.codigo, 'SERVICO_INDISPONIVEL');
+        assert.equal(containerInfo('back', 'api').State.Running, true);
+      } finally {
+        compose('supabase', 'start', 'db');
+      }
+      let recuperada = false;
+      for (let tentativa = 0; tentativa < 30; tentativa++) {
+        if (saudeInterna().status === 200) {
+          recuperada = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+      assert.ok(recuperada, 'OP1 deve recuperar após reinício do banco');
       run('pnpm', ['dev:up']);
       assert.deepEqual(snapshot(), first);
       verifyAuthAndStorage();
@@ -557,5 +623,120 @@ test(
       }
     }
     if (originalError) throw originalError;
+  },
+);
+
+test(
+  'nginx substitui X-Forwarded-For e bloqueia OP1; reversão falha',
+  { timeout: 120000 },
+  async () => {
+    const suffix = randomBytes(5).toString('hex');
+    const network = `liberaqa-${suffix}`;
+    const upstream = `liberaqa-api-${suffix}`;
+    const front = `liberaqa-front-${suffix}`;
+    const dir = mkdtempSync(join(tmpdir(), 'libera-nginx-'));
+    const template = join(dir, 'default.conf.template');
+    const port = await freePort();
+    const docker = (...args) =>
+      execFileSync('docker', args, {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }).trim();
+    const atual = readFileSync(
+      'infra/docker/front/default.conf.template',
+      'utf8',
+    );
+    const anterior = atual
+      .replace(
+        / {4}location ~\* \^\/api\/saude\/\*\$ \{\n {8}return 404;\n {4}\}\n\n/,
+        '',
+      )
+      .replace('        proxy_set_header X-Forwarded-For $remote_addr;\n', '');
+    assert.notEqual(anterior, atual, 'a reversão deve remover as regras');
+    async function observar(configuracao) {
+      writeFileSync(template, configuracao, { mode: 0o644 });
+      docker(
+        'run',
+        '-d',
+        '--name',
+        front,
+        '--network',
+        network,
+        '-p',
+        `127.0.0.1:${port}:80`,
+        '-e',
+        'NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1',
+        '-v',
+        `${template}:/etc/nginx/templates/default.conf.template:ro`,
+        'nginx:1.31.3-alpine',
+      );
+      try {
+        let pronta = false;
+        for (let i = 0; i < 50; i++) {
+          try {
+            await fetch(`http://127.0.0.1:${port}/api/saudex`);
+            pronta = true;
+            break;
+          } catch {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          }
+        }
+        assert.ok(pronta, 'nginx inicia para o ensaio');
+        const ler = async (valor) =>
+          (
+            await fetch(`http://127.0.0.1:${port}/api/saudex`, {
+              headers: { 'X-Forwarded-For': valor },
+            })
+          ).json();
+        const a = await ler('192.0.2.1');
+        const b = await ler('192.0.2.2');
+        return {
+          substituido:
+            !!a.ip &&
+            a.ip === b.ip &&
+            a.ip !== '192.0.2.1' &&
+            b.ip !== '192.0.2.2',
+          saude: (await fetch(`http://127.0.0.1:${port}/api/saude`)).status,
+        };
+      } finally {
+        docker('rm', '-f', front);
+      }
+    }
+    try {
+      docker('network', 'create', network);
+      docker(
+        'run',
+        '-d',
+        '--name',
+        upstream,
+        '--network',
+        network,
+        '--network-alias',
+        'api',
+        'node:24-bookworm-slim',
+        'node',
+        '-e',
+        `require('http').createServer((req,res)=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ip:req.headers['x-forwarded-for']}))}).listen(3000,'0.0.0.0')`,
+      );
+      const presente = await observar(atual);
+      assert.equal(presente.substituido, true);
+      assert.equal(presente.saude, 404);
+      const regressao = await observar(anterior);
+      assert.equal(regressao.substituido, false);
+      assert.equal(regressao.saude, 200);
+    } finally {
+      for (const nome of [front, upstream])
+        try {
+          docker('rm', '-f', nome);
+        } catch {
+          /* recurso pode não ter sido criado */
+        }
+      try {
+        docker('network', 'rm', network);
+      } catch {
+        /* rede pode não ter sido criada */
+      }
+      rmSync(dir, { recursive: true, force: true });
+    }
   },
 );

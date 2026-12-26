@@ -10,7 +10,10 @@
 **/*.sql.gz
 **/*.tar
 **/*.tar.gz
-docs
+docs/**
+!docs/api/
+!docs/api/openapi.json
+!docs/api/openapi.yaml
 tests
 **/dumps
 **/uploads

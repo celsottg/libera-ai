@@ -1,0 +1,75 @@
+import {
+  Catch,
+  HttpException,
+  type ArgumentsHost,
+  type ExceptionFilter,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { codigoSeguro } from '../infra/diagnostico';
+import { ErroApi } from './erro-api';
+
+@Catch()
+export class FiltroErros implements ExceptionFilter {
+  catch(erro: unknown, contexto: ArgumentsHost) {
+    const http = contexto.switchToHttp();
+    const resposta = http.getResponse<Response>();
+    const publico = erro instanceof ErroApi ? erro : classificarErro(erro);
+    if (publico.status === 500)
+      registrarFalha(http.getRequest<Request>(), erro);
+    if (resposta.headersSent) return resposta.end();
+
+    return resposta
+      .set('Cache-Control', 'no-store')
+      .status(publico.status)
+      .json(publico.corpo());
+  }
+}
+
+function registrarFalha(requisicao: Request, erro: unknown) {
+  const rota: unknown = requisicao.route?.path;
+  const nome =
+    erro instanceof Error && /^[A-Za-z][A-Za-z0-9]{0,31}$/.test(erro.name)
+      ? erro.name
+      : 'Erro';
+  console.error('Falha HTTP 500', {
+    metodo: requisicao.method,
+    rota: typeof rota === 'string' ? rota : '(sem rota)',
+    erro: codigoSeguro(erro) ?? nome,
+  });
+}
+
+function classificarErro(erro: unknown): ErroApi {
+  if (erro && typeof erro === 'object' && 'type' in erro) {
+    switch (erro.type) {
+      case 'entity.too.large':
+      case 'entity.parse.failed':
+      case 'request.aborted':
+      case 'request.size.invalid':
+        return new ErroApi('REQUISICAO_INVALIDA');
+      case 'encoding.unsupported':
+      case 'charset.unsupported':
+        return new ErroApi('TIPO_NAO_ACEITO');
+    }
+  }
+  if (erro instanceof HttpException) {
+    switch (erro.getStatus()) {
+      case 400:
+        return new ErroApi('REQUISICAO_INVALIDA');
+      case 401:
+        return new ErroApi('SESSAO_INVALIDA');
+      case 403:
+        return new ErroApi('ACESSO_NEGADO');
+      case 404:
+        return new ErroApi('NAO_ENCONTRADO');
+      case 413:
+        return new ErroApi('ARQUIVO_GRANDE');
+      case 415:
+        return new ErroApi('TIPO_NAO_ACEITO');
+      case 422:
+        return new ErroApi('CAMPO_INVALIDO');
+      case 503:
+        return new ErroApi('SERVICO_INDISPONIVEL');
+    }
+  }
+  return new ErroApi('ERRO_INTERNO');
+}

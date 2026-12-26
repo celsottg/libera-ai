@@ -19,8 +19,9 @@ RUN pnpm --filter @libera-ai/api build \
     && pnpm --filter @libera-ai/api deploy --legacy --prod /runtime
 
 FROM docker.io/library/node:24-bookworm-slim AS api
-WORKDIR /app
+WORKDIR /workspace/apps/api
 ENV NODE_ENV=production
 COPY --from=build --chown=node:node /runtime/ ./
+COPY --chown=node:node docs/api/openapi.json docs/api/openapi.yaml /workspace/docs/api/
 USER node
 CMD ["node", "dist/main.js"]
