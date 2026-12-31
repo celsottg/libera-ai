@@ -1,16 +1,17 @@
 openapi: 3.1.0
 info:
   title: Libera Aí · API completa do MVP
-  version: 1.0.4
+  version: 1.0.5
   description: Modelagem das 44 operações em 41 caminhos. Contratos e decisões CT-01 a CT-08 aprovados no plano v0.39. Revisão A1 a
     A6 aprovada na v0.40. Revisão 1.0.2 aprovada na v0.45 com a mensagem opcional ao cliente em S20 (CT-09). Revisão 1.0.3 aprovada
     na v0.48 com A7 a A12 e a correção do exemplo de S28. Revisão 1.0.4 aprovada pelo ticket P2 com a abertura de arquivos, o nome original
-    em S03, o formato dos erros de campo, os limites do catálogo e a evolução da v1. Servidor padrão /api/v1. OP1 a OP4 substituem a
-    base por /api e ficam fora do cliente web. O contrato descreve a VPS. Em Docker local a documentação permite testar os métodos autorizados
-    por perfil. Exemplos fictícios e independentes. Antes de enviar dados, obter contexto e CSRF em GET /api/v1/contexto. Textos de
-    negócio em NFC com quebras normalizadas e espaços externos removidos. A API determina o ator e ignora valores derivados nos cálculos
-    do cliente. Nas rotas protegidas, resolver a sessão antes de conferir o CSRF e o vínculo antes de informar estado ou versão. Normalizar
-    antes de validar os limites de texto. Senhas e referências opacas permanecem exatas.
+    em S03, o formato dos erros de campo, os limites do catálogo e a evolução da v1. Revisão 1.0.5 aprovada pelo ticket P3 com o nome
+    do usuário em AP1 e ID04. Servidor padrão /api/v1. OP1 a OP4 substituem a base por /api e ficam fora do cliente web. O contrato
+    descreve a VPS. Em Docker local a documentação permite testar os métodos autorizados por perfil. Exemplos fictícios e independentes.
+    Antes de enviar dados, obter contexto e CSRF em GET /api/v1/contexto. Textos de negócio em NFC com quebras normalizadas e espaços
+    externos removidos. A API determina o ator e ignora valores derivados nos cálculos do cliente. Nas rotas protegidas, resolver a
+    sessão antes de conferir o CSRF e o vínculo antes de informar estado ou versão. Normalizar antes de validar os limites de texto.
+    Senhas e referências opacas permanecem exatas.
 servers:
 - url: /api/v1
 paths:
@@ -122,9 +123,9 @@ paths:
       security:
       - PreSessao: []
         Csrf: []
-      description: Somente visitante. E-mail e senha. Emite cookie e devolve perfil, indicação de pergunta pendente e novo token CSRF.
-        Falha de autenticação gera 401 genérico. Conta inativa, pendente, inexistente, vínculo divergente ou senha incorreta não concedem
-        sessão. Falha ao persistir impede emissão do cookie. Excesso de falhas aciona a espera de T22. Prazos de sessão ilustrativos.
+      description: Somente visitante. E-mail e senha. Emite cookie e devolve nome, perfil, indicação de pergunta pendente e novo token
+        CSRF. Falha de autenticação gera 401 genérico. Conta inativa, pendente, inexistente, vínculo divergente ou senha incorreta não
+        concedem sessão. Falha ao persistir impede emissão do cookie. Excesso de falhas aciona a espera de T22. Prazos de sessão ilustrativos.
         A sessão autenticada substitui a pré-sessão. Usar o novo token CSRF nas próximas escritas. Bloqueio após 5 falhas por conta
         ou 30 por origem em 5 minutos. Sessão ativa prevalece sobre pré-sessão antiga. Se a consulta de sessão falhar, devolver 503.
         Origem ou CSRF inválido, inclusive por contexto ausente, gera 403 CSRF_INVALIDO. Com sessão ativa e CSRF válido, recusar com
@@ -154,9 +155,10 @@ paths:
       - Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento
         feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas.
       - Para CLIENTE, configurarPergunta é sempre false, como em AP1.
+      - Devolver o nome do cadastro local, como em AP1. O nome serve só para exibição e não identifica a conta.
       x-referencias: C01 · D09 · T01 · T22 · I2 · I3
       x-entrada: Pré-sessão de AP1 e CSRF, sem sessão ativa. E-mail e senha. O servidor controla os limites por conta e origem.
-      x-saida: Sessão local e perfil. Indicar ao analista se falta configurar a pergunta. Nenhum token do provedor vai ao React.
+      x-saida: Sessão local, nome e perfil. Indicar ao analista se falta configurar a pergunta. Nenhum token do provedor vai ao React.
       x-efeito: ''
       x-versao: false
       requestBody:
@@ -193,6 +195,7 @@ paths:
                 padrao:
                   value:
                     id: '17'
+                    nome: Luísa Exemplo
                     perfil: CLIENTE
                     configurarPergunta: false
                     csrfToken: ficticio-csrf
@@ -4033,12 +4036,13 @@ paths:
       - PreSessao: []
       - Sessao: []
       description: Visitante ou usuário autenticado. Sem login, devolve as opções de pergunta, token CSRF e usuario nulo. Com sessão
-        válida, inclui id, perfil e indicação de configuração inicial. Reutiliza ID06. Nunca expõe tokens do Auth. Sem sessão, sessão
-        expirada ou revogada, devolver usuario nulo. Reutilizar o contexto anônimo válido ou emitir uma pré-sessão. A resposta não permite
-        acessar rotas protegidas. Com sessão válida, usar ID06 e devolver só id, perfil e configurarPergunta. Reutilizar o contexto
-        CSRF válido para preservar as outras abas. No login, ID04 substitui a pré-sessão e devolve um token novo. Não transmitir tokens
-        do provedor. Se a consulta de sessão estiver indisponível, devolver 503. Não tratar falha de leitura como logout. Após 403 CSRF_INVALIDO
-        ou resposta de login perdida, consultar o contexto antes de nova ação. Não sair nem repetir a escrita automaticamente.
+        válida, inclui id, nome, perfil e indicação de configuração inicial. Reutiliza ID06. Nunca expõe tokens do Auth. Sem sessão,
+        sessão expirada ou revogada, devolver usuario nulo. Reutilizar o contexto anônimo válido ou emitir uma pré-sessão. A resposta
+        não permite acessar rotas protegidas. Com sessão válida, usar ID06 e devolver só id, nome, perfil e configurarPergunta. O nome
+        é o do cadastro local e serve só para exibição. Reutilizar o contexto CSRF válido para preservar as outras abas. No login, ID04
+        substitui a pré-sessão e devolve um token novo. Não transmitir tokens do provedor. Se a consulta de sessão estiver indisponível,
+        devolver 503. Não tratar falha de leitura como logout. Após 403 CSRF_INVALIDO ou resposta de login perdida, consultar o contexto
+        antes de nova ação. Não sair nem repetir a escrita automaticamente.
       x-caso: AP1
       x-acesso: Visitante ou usuário autenticado
       x-teste: Apoio para cadastro, primeiro acesso e recarga da página. Sessão expirada volta ao contexto anônimo. Testar que toda
@@ -4046,8 +4050,9 @@ paths:
       x-regras:
       - Sem sessão, sessão expirada ou revogada, devolver usuario nulo. Reutilizar o contexto anônimo válido ou emitir uma pré-sessão.
         A resposta não permite acessar rotas protegidas.
-      - Com sessão válida, usar ID06 e devolver só id, perfil e configurarPergunta. Reutilizar o contexto CSRF válido para preservar
-        as outras abas. No login, ID04 substitui a pré-sessão e devolve um token novo.
+      - Com sessão válida, usar ID06 e devolver só id, nome, perfil e configurarPergunta. O nome é o do cadastro local e serve só para
+        exibição. Reutilizar o contexto CSRF válido para preservar as outras abas. No login, ID04 substitui a pré-sessão e devolve um
+        token novo.
       - Não transmitir tokens do provedor. Se a consulta de sessão estiver indisponível, devolver 503. Não tratar falha de leitura como
         logout.
       - Após 403 CSRF_INVALIDO ou resposta de login perdida, consultar o contexto antes de nova ação. Não sair nem repetir a escrita
@@ -4095,6 +4100,7 @@ paths:
                   value:
                     usuario:
                       id: '17'
+                      nome: Luísa Exemplo
                       perfil: CLIENTE
                       configurarPergunta: false
                     csrfToken: ficticio-csrf-cliente
@@ -4109,6 +4115,7 @@ paths:
                   value:
                     usuario:
                       id: '9'
+                      nome: Ana Exemplo
                       perfil: ANALISTA
                       configurarPergunta: true
                     csrfToken: ficticio-csrf-analista
@@ -4719,6 +4726,7 @@ components:
       additionalProperties: false
       required:
       - id
+      - nome
       - perfil
       - configurarPergunta
       - csrfToken
@@ -4728,6 +4736,11 @@ components:
           type: string
           pattern: ^[1-9][0-9]{0,17}$
           description: ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint.
+        nome:
+          type: string
+          minLength: 1
+          maxLength: 150
+          pattern: \S
         perfil:
           type: string
           enum:
@@ -7250,6 +7263,7 @@ components:
             additionalProperties: false
             required:
             - id
+            - nome
             - perfil
             - configurarPergunta
             properties:
@@ -7257,6 +7271,11 @@ components:
                 type: string
                 pattern: ^[1-9][0-9]{0,17}$
                 description: ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint.
+              nome:
+                type: string
+                minLength: 1
+                maxLength: 150
+                pattern: \S
               perfil:
                 type: string
                 enum:

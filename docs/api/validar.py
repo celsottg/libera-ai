@@ -411,7 +411,6 @@ for name in ops["S28"]["responses"]["200"]["content"]["application/json"]["examp
 
 # O2 a O6, O8 e S03 · decisões do ticket P2, contrato 1.0.4.
 # O1, O7 e O9 foram descartados e não alteram o contrato.
-requisito("1.0.4", spec["info"]["version"] == "1.0.4", "versão")
 
 # O6 · S27 abre o arquivo na aba, com nome gerado pela API. S12 é um formulário.
 abertura = ops["S27"]["responses"]["200"]["headers"]
@@ -489,6 +488,27 @@ requisito("O4", all(t in compatibilidade for t in
 for name, schema in schemas.items():
     if name.endswith("Saida") and schema.get("type") == "object":
         requisito("O4", schema["additionalProperties"] is False, name)
+
+# P3 · AP1 e ID04 devolvem o nome de quem entrou, para o cabeçalho.
+requisito("1.0.5", spec["info"]["version"] == "1.0.5", "versão")
+usuario_ap1 = schemas["ContextoNavegador"]["properties"]["usuario"]["anyOf"][0]
+for origem, esquema in [("AP1", usuario_ap1), ("ID04", schemas["AutenticarUsuarioSaida"])]:
+    requisito("P3", "nome" in esquema["required"], origem)
+    requisito("P3", esquema["properties"].get("nome") == schemas["Analista"]["properties"]["nome"], origem)
+    for valor, valido in [("Luísa Exemplo", True), ("a" * 150, True), ("a" * 151, False),
+                          ("", False), ("   ", False), (None, False)]:
+        check(esquema["properties"].get("nome", {}), valor, "P3", valido)
+    requisito("P3", "nome" in textos(origem), origem)
+mutate("ID04", lambda d: d.pop("nome", None), "200")
+mutate("ID04", lambda d: d.update(nome="   "), "200")
+for name in ("cliente", "analistaPrimeiroAcesso"):
+    mutate("AP1", lambda d: d["usuario"].pop("nome", None), "200", name)
+    mutate("AP1", lambda d: d["usuario"].update(nome=""), "200", name)
+requisito("P3", success("AP1", "visitante")["usuario"] is None, "visitante")
+# O analista do exemplo é o mesmo que AP2 lista para atribuição.
+equipe = {row["id"]: row["nome"] for row in success("AP2", "equipe")["itens"]}
+analista = success("AP1", "analistaPrimeiroAcesso")["usuario"]
+requisito("P3", analista.get("nome") == equipe[analista["id"]], "AP1 e AP2")
 
 print(f"OpenAPI válido · {len(ops)} operações em {len(spec['paths'])} caminhos")
 print(dict(counts))
