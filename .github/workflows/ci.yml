@@ -70,5 +70,11 @@ jobs:
       - name: Compilar as aplicações
         run: pnpm build
 
+      - name: Instalar Chromium para o Playwright
+        run: pnpm --filter @libera-ai/web exec playwright install --with-deps chromium
+
+      - name: Testar o build da web em Chromium
+        run: pnpm test:e2e
+
       - name: Construir imagens e testar duas subidas com Docker Compose
         run: pnpm test:acceptance

@@ -37,6 +37,7 @@ const feature = /^features\/([^/]+)(?:\/|$)/;
 const webModel = /(?:^|\/)model\//;
 const modelLibraries =
   /^(?:react|react-dom|react-router|react-router-dom|@tanstack\/react-query)(?:\/|$)/;
+const browserStorage = new Set(['localStorage', 'sessionStorage']);
 const globalObjects = new Set(['window', 'self', 'globalThis', 'global']);
 
 function from(root, filename) {
@@ -230,14 +231,27 @@ export const boundaries = {
     const fetchMessage = api
       ? 'O núcleo da API acessa serviços externos por portas.'
       : 'A comunicação HTTP da web usa o cliente de shared/api.';
+    const storageMessage =
+      'A web mantém sessão e dados em memória, sem armazenamento do navegador.';
     const clockMessage =
       'O núcleo da API recebe o instante pela porta de relógio.';
 
+    function unwrapAssertion(node) {
+      while (
+        node?.type === 'TSAsExpression' ||
+        node?.type === 'TSNonNullExpression'
+      )
+        node = node.expression;
+      return node;
+    }
+
     function isGlobalObject(node) {
-      return globalObjects.has(node?.name) && globalReference(node);
+      const expression = unwrapAssertion(node);
+      return globalObjects.has(expression?.name) && globalReference(expression);
     }
 
     function isGlobalObjectOrAlias(node) {
+      node = unwrapAssertion(node);
       if (isGlobalObject(node)) return true;
       if (node?.type !== 'Identifier') return false;
       const definition = binding(node)?.defs[0];
@@ -267,17 +281,15 @@ export const boundaries = {
         report(node, clockMessage);
     }
 
-    function checkFetchDestructuring(pattern, value) {
+    function checkGlobalDestructuring(pattern, value) {
       if (pattern.type !== 'ObjectPattern' || !isGlobalObjectOrAlias(value))
         return;
 
       for (const property of pattern.properties) {
-        if (
-          property.type === 'Property' &&
-          memberKey(property.key, property.computed) === 'fetch'
-        ) {
-          report(property, fetchMessage);
-        }
+        if (property.type !== 'Property') continue;
+        const key = memberKey(property.key, property.computed);
+        if (restrictFetch && key === 'fetch') report(property, fetchMessage);
+        if (!api && browserStorage.has(key)) report(property, storageMessage);
       }
     }
 
@@ -322,27 +334,36 @@ export const boundaries = {
             );
           },
         }),
-      ...(restrictFetch && {
+      ...((restrictFetch || !api) && {
         'Program:exit'(node) {
           const global = source.getScope(node);
-          const references =
-            global.set.get('fetch')?.references ?? global.through;
-          for (const { identifier } of references) {
-            if (identifier.name === 'fetch') report(identifier, fetchMessage);
+          const restricted = new Map();
+          if (restrictFetch) restricted.set('fetch', fetchMessage);
+          if (!api)
+            for (const name of browserStorage)
+              restricted.set(name, storageMessage);
+          for (const [name, message] of restricted) {
+            const references =
+              global.set.get(name)?.references ?? global.through;
+            for (const { identifier } of references) {
+              if (identifier.name === name) report(identifier, message);
+            }
           }
         },
         MemberExpression(node) {
           const key = memberKey(node.property, node.computed);
-          if (key === 'fetch' && isGlobalObjectOrAlias(node.object))
-            report(node, fetchMessage);
+          if (isGlobalObjectOrAlias(node.object)) {
+            if (restrictFetch && key === 'fetch') report(node, fetchMessage);
+            if (!api && browserStorage.has(key)) report(node, storageMessage);
+          }
           if (api && key === 'now' && isGlobalDate(node.object))
             report(node, clockMessage);
         },
         VariableDeclarator(node) {
-          checkFetchDestructuring(node.id, node.init);
+          checkGlobalDestructuring(node.id, node.init);
         },
         'AssignmentExpression, AssignmentPattern'(node) {
-          checkFetchDestructuring(node.left, node.right);
+          checkGlobalDestructuring(node.left, node.right);
         },
       }),
     };
