@@ -3,7 +3,7 @@
  * Do not make direct changes to the file.
  */
 
-// SHA-256 de docs/api/openapi.json: 6932c2504cc30e3acfdd8893344944127554cc6a025188424e3eb29e500f1a39
+// SHA-256 de docs/api/openapi.json: 76ae4a6536a7edaf5e791dc79971632e8650611fcf3ab220efaadf7c227c809c
 
 export interface paths {
     "/clientes": {
@@ -37,7 +37,7 @@ export interface paths {
         put?: never;
         /**
          * Entrar
-         * @description Somente visitante. E-mail e senha. Emite cookie e devolve perfil, indicação de pergunta pendente e novo token CSRF. Falha de autenticação gera 401 genérico. Conta inativa, pendente, inexistente, vínculo divergente ou senha incorreta não concedem sessão. Falha ao persistir impede emissão do cookie. Excesso de falhas aciona a espera de T22. Prazos de sessão ilustrativos. A sessão autenticada substitui a pré-sessão. Usar o novo token CSRF nas próximas escritas. Bloqueio após 5 falhas por conta ou 30 por origem em 5 minutos. Sessão ativa prevalece sobre pré-sessão antiga. Se a consulta de sessão falhar, devolver 503. Origem ou CSRF inválido, inclusive por contexto ausente, gera 403 CSRF_INVALIDO. Com sessão ativa e CSRF válido, recusar com 409 SESSAO_ATIVA antes de processar credenciais ou consumir autorização. Não emitir Set-Cookie nem alterar contas. Exigir saída explícita via ID08 e novo contexto AP1. O 401 CREDENCIAIS_INVALIDAS se aplica apenas à autenticação de visitante. Se o resultado do login for incerto, consultar AP1. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. Validar comprimento antes de autenticar. O teto é 72 bytes UTF-8. Excesso gera 422 CAMPO_INVALIDO com erros[].codigo SENHA_EXCEDE_BYTES. Para CLIENTE, configurarPergunta é sempre false, como em AP1.
+         * @description Somente visitante. E-mail e senha. Emite cookie e devolve nome, perfil, indicação de pergunta pendente e novo token CSRF. Falha de autenticação gera 401 genérico. Conta inativa, pendente, inexistente, vínculo divergente ou senha incorreta não concedem sessão. Falha ao persistir impede emissão do cookie. Excesso de falhas aciona a espera de T22. Prazos de sessão ilustrativos. A sessão autenticada substitui a pré-sessão. Usar o novo token CSRF nas próximas escritas. Bloqueio após 5 falhas por conta ou 30 por origem em 5 minutos. Sessão ativa prevalece sobre pré-sessão antiga. Se a consulta de sessão falhar, devolver 503. Origem ou CSRF inválido, inclusive por contexto ausente, gera 403 CSRF_INVALIDO. Com sessão ativa e CSRF válido, recusar com 409 SESSAO_ATIVA antes de processar credenciais ou consumir autorização. Não emitir Set-Cookie nem alterar contas. Exigir saída explícita via ID08 e novo contexto AP1. O 401 CREDENCIAIS_INVALIDAS se aplica apenas à autenticação de visitante. Se o resultado do login for incerto, consultar AP1. Aplicar os passos de x-normalizacao por campo e validar o schema final antes de usar o texto. O servidor repete o tratamento feito pelo cliente. Preservar senhas e referências opacas exatamente como recebidas. Validar comprimento antes de autenticar. O teto é 72 bytes UTF-8. Excesso gera 422 CAMPO_INVALIDO com erros[].codigo SENHA_EXCEDE_BYTES. Para CLIENTE, configurarPergunta é sempre false, como em AP1.
          */
         post: operations["autenticarUsuario"];
         /**
@@ -727,7 +727,7 @@ export interface paths {
         };
         /**
          * Consultar contexto do navegador
-         * @description Visitante ou usuário autenticado. Sem login, devolve as opções de pergunta, token CSRF e usuario nulo. Com sessão válida, inclui id, perfil e indicação de configuração inicial. Reutiliza ID06. Nunca expõe tokens do Auth. Sem sessão, sessão expirada ou revogada, devolver usuario nulo. Reutilizar o contexto anônimo válido ou emitir uma pré-sessão. A resposta não permite acessar rotas protegidas. Com sessão válida, usar ID06 e devolver só id, perfil e configurarPergunta. Reutilizar o contexto CSRF válido para preservar as outras abas. No login, ID04 substitui a pré-sessão e devolve um token novo. Não transmitir tokens do provedor. Se a consulta de sessão estiver indisponível, devolver 503. Não tratar falha de leitura como logout. Após 403 CSRF_INVALIDO ou resposta de login perdida, consultar o contexto antes de nova ação. Não sair nem repetir a escrita automaticamente.
+         * @description Visitante ou usuário autenticado. Sem login, devolve as opções de pergunta, token CSRF e usuario nulo. Com sessão válida, inclui id, nome, perfil e indicação de configuração inicial. Reutiliza ID06. Nunca expõe tokens do Auth. Sem sessão, sessão expirada ou revogada, devolver usuario nulo. Reutilizar o contexto anônimo válido ou emitir uma pré-sessão. A resposta não permite acessar rotas protegidas. Com sessão válida, usar ID06 e devolver só id, nome, perfil e configurarPergunta. O nome é o do cadastro local e serve só para exibição. Reutilizar o contexto CSRF válido para preservar as outras abas. No login, ID04 substitui a pré-sessão e devolve um token novo. Não transmitir tokens do provedor. Se a consulta de sessão estiver indisponível, devolver 503. Não tratar falha de leitura como logout. Após 403 CSRF_INVALIDO ou resposta de login perdida, consultar o contexto antes de nova ação. Não sair nem repetir a escrita automaticamente.
          */
         get: operations["obterContexto"];
         put?: never;
@@ -833,6 +833,7 @@ export interface components {
         AutenticarUsuarioSaida: {
             /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
             id: string;
+            nome: string;
             /** @enum {string} */
             perfil: "CLIENTE" | "ANALISTA";
             configurarPergunta: boolean;
@@ -1552,6 +1553,7 @@ export interface components {
             usuario: {
                 /** @description ID local em texto decimal positivo de até 18 dígitos, sempre dentro da faixa bigint. */
                 id: string;
+                nome: string;
                 /** @enum {string} */
                 perfil: "CLIENTE" | "ANALISTA";
                 configurarPergunta: boolean;

@@ -212,7 +212,7 @@ O catálogo aprovado de 44 rotas relaciona métodos, caminhos, permissões e tes
 
 #### Contratos aprovados da API
 
-A referência dos 44 contratos cobre 41 caminhos. A especificação OpenAPI 3.1 `1.0.4` está disponível em [JSON](docs/api/openapi.json) e [YAML](docs/api/openapi.yaml). Os 44 contratos foram aprovados no plano v0.39 e revisados na v0.40, na v0.45, na v0.48 e na v0.49, com 40 operações para o frontend e 4 operações técnicas. O cliente TypeScript já é gerado a partir do contrato. A implementação dos endpoints segue a ordem do backlog.
+A referência dos 44 contratos cobre 41 caminhos. A especificação OpenAPI 3.1 `1.0.5` está disponível em [JSON](docs/api/openapi.json) e [YAML](docs/api/openapi.yaml). Os 44 contratos foram aprovados no plano v0.39 e revisados na v0.40, na v0.45, na v0.48, na v0.49 e na v0.50, com 40 operações para o frontend e 4 operações técnicas. O cliente TypeScript já é gerado a partir do contrato. A implementação dos endpoints segue a ordem do backlog.
 
 O servidor padrão é `/api/v1`. As quatro operações técnicas substituem essa base por `/api` e têm `x-cliente-web: false`. Excluí-las ao gerar o cliente TypeScript da aplicação. O Swagger apresentará os 44 contratos.
 
@@ -264,6 +264,16 @@ A revisão 1.0.4 mantém as 44 operações e os mesmos caminhos. Foi aprovada na
 - **S03 · Nome do arquivo.** Cada arquivo confirmado traz `nomeOriginal`, de 1 a 255 caracteres e sem caminho. É o nome informado no envio de S12 e serve só para exibição.
 
 Descartadas. **O1**, porque as variantes já são distinguidas por um campo fixo e o cliente gerado compila sem `discriminator`. **O7**, porque a ordem das partes do formulário não altera o resultado. **O9**, porque o projeto é acadêmico e o contrato não estipula a duração da sessão. `expiraEm` continua em ID04 como informação do servidor.
+
+#### Revisão dos contratos · nome do usuário do P3
+
+A revisão 1.0.5 mantém as 44 operações e os mesmos caminhos. Foi aprovada na v0.50, pelo ticket P3.
+
+- **AP1 e ID04 · Nome.** As duas respostas devolvem `nome`, obrigatório, de 1 a 150 caracteres. É o nome do cadastro local e serve só para exibição. O visitante continua recebendo `usuario: null`.
+- **Cabeçalho.** Mostra o nome completo de quem entrou, cortado por largura com reticências, no lugar de “Cliente” ou “Analista”. O nome inteiro continua disponível para leitores de tela.
+- **Fila.** A marca “Você” continua comparando o `id` do responsável.
+
+Descartada a opção de devolver o nome só em AP1, porque exigiria uma segunda chamada a cada login.
 
 Para conferir os esquemas e exemplos na pasta de planejamento, execute `bash docs/api/validar.sh` com Docker. O ensaio usa um contêiner temporário com acesso à internet para instalar as ferramentas de validação. A execução local foi conferida com `CONTAINER_ENGINE=podman bash docs/api/validar.sh`. O ensaio compara os documentos JSON e YAML, confere os caminhos e verifica exemplos, limites, rejeições e sete cenários do painel. Também confere as regras declaradas de A1 a A11 e o exemplo de S28. Execute `bash docs/api/validar-cliente.sh` para gerar tipos temporários e compilar ID09 → ID10 → ID11 em modo estrito com e sem marcadores de leitura e escrita. Ambos os scripts aceitam `CONTAINER_ENGINE=podman` e precisam de internet para instalar dependências. O segundo usa openapi-typescript e openapi-fetch apenas no ensaio. Os testes de autorização, persistência e concorrência da aplicação continuam previstos no plano de TDD.
 
@@ -350,7 +360,7 @@ O design system aprovado define a aparência comum e os 22 componentes de `share
 
 ### Frontend · protótipos das jornadas
 
-Os dois protótipos percorrem o pedido fictício #1042 com os componentes do design system e seguem o contrato 1.0.4.
+Os dois protótipos percorrem o pedido fictício #1042 com os componentes do design system e seguem o contrato 1.0.5.
 
 - Jornada do cliente, aprovada na v0.44. Da página inicial à contratação, com 15 telas em 390 px e 3 em 1280 px.
 - Jornada do analista, aprovada na v0.45. Do primeiro acesso à decisão, à auditoria e aos indicadores, com 12 telas em 1280 px e 3 em 390 px.
@@ -359,7 +369,7 @@ A analista pode enviar uma mensagem junto da proposta. O cliente a lê na propos
 
 ### Frontend · integração das telas com os contratos
 
-A integração aprovada liga as 15 telas às 40 operações do cliente web e define a reação aos 47 códigos de erro do contrato 1.0.4. As decisões IT-01 a IT-06 foram aprovadas na v0.46 e não alteram os contratos. Com elas, a modelagem do frontend está concluída.
+A integração aprovada liga as 15 telas às 40 operações do cliente web e define a reação aos 47 códigos de erro do contrato 1.0.5. As decisões IT-01 a IT-06 foram aprovadas na v0.46 e não alteram os contratos. Com elas, a modelagem do frontend está concluída.
 
 - **IT-01 · Cache.** Nove chaves de consulta. Toda escrita no pedido relê S03, que devolve a `versao` da ação seguinte.
 - **IT-02 · Atualização.** Sem consulta em intervalos. Reler ao voltar à aba do navegador e depois de cada escrita. Conversa e Fila têm o botão Atualizar.
@@ -368,7 +378,7 @@ A integração aprovada liga as 15 telas às 40 operações do cliente web e def
 - **IT-05 · Chaves.** Um UUID por intenção de envio ou de entrega, só em memória, mantido nas correções feitas antes do registro.
 - **IT-06 · Arquivos.** Conferir tipo, tamanho e quantidade na web antes de S12. Abrir por S27 a cada clique, sem cache.
 
-O contrato 1.0.3 resolveu dois pontos levantados na integração, o tempo de análise e o exemplo de S28. O contrato 1.0.4 fixou como S27 abre o arquivo. Um continua sem decisão: AP1 não devolve o nome do usuário (P3).
+O contrato 1.0.3 resolveu dois pontos levantados na integração, o tempo de análise e o exemplo de S28. O contrato 1.0.4 fixou como S27 abre o arquivo. O contrato 1.0.5 acrescentou o nome do usuário a AP1 e ID04, e o cabeçalho passa a mostrá-lo.
 
 ## Backlog de desenvolvimento
 
