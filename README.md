@@ -63,6 +63,14 @@ Em outro terminal, execute `pnpm dev:web` e abra [localhost:5173](http://localho
 
 Consulte as [evidências da T03](docs/desenvolvimento/t03.md).
 
+### Base da interface web
+
+A T04 entrega a página Início, 15 rotas e guardas de visitante, cliente e analista. A abertura consulta `GET /api/v1/contexto` antes de liberar a navegação. O contexto e as consultas ficam em memória. As demais páginas de negócio têm títulos provisórios. AP1 é a operação da API usada nesta etapa.
+
+O código fica em `apps/web/src/app` para rotas, layouts e telas de sistema, `apps/web/src/features` para Identidade, Crédito, Solicitações e Indicadores e `apps/web/src/shared` para o cliente HTTP, a sessão e os componentes do design system. O build do Vite separa os pacotes de visitante, cliente e analista. Os exemplos do OpenAPI são lidos apenas pelos testes. Consulte as [evidências da T04](docs/desenvolvimento/t04.md).
+
+Para executar o Playwright localmente, instale o Chromium do Playwright com `pnpm --filter @libera-ai/web exec playwright install chromium` e rode `pnpm test:e2e`. Em máquinas com Chromium instalado, informe seu executável em `CHROMIUM_PATH`. Os testes servem o build e simulam AP1 na rede.
+
 | Comando                    | O que executa                                                                    |
 | -------------------------- | -------------------------------------------------------------------------------- |
 | `pnpm lint`                | ESLint, incluindo as regras de arquitetura da API e da web                       |
@@ -71,6 +79,7 @@ Consulte as [evidências da T03](docs/desenvolvimento/t03.md).
 | `pnpm test`                | Testes de fronteira no Node.js, cliente, Jest/Supertest e Vitest/Testing Library |
 | `pnpm test:boundaries`     | Casos permitidos e proibidos executados pelo ESLint                              |
 | `pnpm test:integration`    | PostgreSQL isolado com Testcontainers e migrações versionadas                    |
+| `pnpm test:e2e`            | Playwright e axe sobre o build da web em 390 e 1280 px                           |
 | `pnpm test:acceptance`     | Build Docker e duas subidas com PostgreSQL, Auth e Storage reais                 |
 | `pnpm test:coverage`       | Testes das aplicações e relatórios em `apps/*/coverage/lcov.info`                |
 | `pnpm build`               | Builds NestJS e Vite em `apps/*/dist/`                                           |
@@ -79,7 +88,7 @@ Consulte as [evidências da T03](docs/desenvolvimento/t03.md).
 
 A integração e o aceite precisam de Docker. Com Podman rootless, use também `TESTCONTAINERS_RYUK_DISABLED=true` na integração e `LIBERA_BUILD_ENGINE=podman` no aceite. Os testes removem os recursos que criam.
 
-Fora de `shared/api`, a regra de arquitetura detecta usos de `fetch` global, incluindo acesso por propriedade, desestruturação e aliases declarados com `const` diretamente a partir de objetos globais. Na revisão de código, confira também `XMLHttpRequest`, `navigator.sendBeacon` e aliases indiretos.
+Fora de `shared/api`, a regra de arquitetura detecta usos de `fetch` global, incluindo acesso por propriedade, desestruturação e aliases declarados com `const` diretamente a partir de objetos globais. A regra também detecta `localStorage` e `sessionStorage` no código da web. Na revisão de código, confira também `XMLHttpRequest`, `navigator.sendBeacon` e aliases indiretos.
 
 O cliente interno `@libera-ai/api-client` expõe os tipos do contrato e a fábrica `createApiClient` sobre `openapi-fetch` com base `/api/v1`. Na web, a instância do cliente pertence a `shared/api`. No cliente, arquivos são `Blob`. Para enviar em S12, passe `bodySerializer: paraFormData`. Para ler em S27, use `parseAs: 'blob'`. Mudanças no contrato devem atualizar JSON, YAML e o arquivo gerado `packages/api-client/src/schema.d.ts` no mesmo PR. O check acusa modificações no JSON que afetam apenas descrições, inclusive em operações técnicas excluídas do cliente.
 
@@ -148,7 +157,7 @@ O cliente pode manter mais de uma solicitação. O limite de 30% considera a mai
 
 O monorepo usa pnpm Workspaces e três projetos Docker Compose independentes. O desenvolvimento segue TDD e Clean Architecture.
 
-- `apps/web` terá a interface em React, TypeScript e Vite.
+- `apps/web` contém a interface em React, TypeScript e Vite.
 - `apps/api` terá a API modular em NestJS, o acesso ao PostgreSQL com Prisma e a integração privada com Supabase Auth e Storage.
 - `packages/api-client` conterá o cliente TypeScript gerado a partir do contrato OpenAPI.
 - `infra/docker` reunirá os projetos de frontend, backend e Supabase autohospedado.

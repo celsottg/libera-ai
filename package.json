@@ -23,6 +23,7 @@
     "db:migrate": "pnpm --filter @libera-ai/api db:migrate",
     "db:seed": "pnpm --filter @libera-ai/api db:seed",
     "test:integration": "node --test tests/integration/*.test.mjs",
+    "test:e2e": "pnpm --filter @libera-ai/web test:e2e",
     "test:acceptance": "node --test tests/acceptance/*.test.mjs"
   },
   "devDependencies": {

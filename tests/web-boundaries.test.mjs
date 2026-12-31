@@ -31,6 +31,55 @@ async function check(filePath, code, forbidden) {
 }
 const cases = [
   [
+    'tela não usa localStorage com asserção de tipo',
+    'apps/web/src/app/example.ts',
+    "export const valor = (window as Window).localStorage.getItem('sessao');",
+    true,
+  ],
+  [
+    'tela não usa localStorage com asserção não nula',
+    'apps/web/src/app/example.ts',
+    "export const valor = window!.localStorage.getItem('sessao');",
+    true,
+  ],
+  [
+    'tela não usa fetch com asserção de tipo',
+    'apps/web/src/app/example.ts',
+    "export const valor = (window as Window).fetch('/api/v1/contexto');",
+    true,
+  ],
+  [
+    'tela não usa fetch com asserção não nula',
+    'apps/web/src/app/example.ts',
+    "export const valor = window!.fetch('/api/v1/contexto');",
+    true,
+  ],
+
+  [
+    'tela não usa localStorage global',
+    'apps/web/src/features/credito/pages/example.ts',
+    "export const load = () => localStorage.getItem('sessao');",
+    true,
+  ],
+  [
+    'cliente não usa sessionStorage por alias de window',
+    'apps/web/src/shared/api/example.ts',
+    "const w = window; export const load = () => w['sessionStorage'].getItem('sessao');",
+    true,
+  ],
+  [
+    'tela não desestrutura localStorage do navegador',
+    'apps/web/src/app/example.ts',
+    "const { localStorage: store } = globalThis; export const load = () => store.getItem('sessao');",
+    true,
+  ],
+  [
+    'campo chamado localStorage em objeto local',
+    'apps/web/src/app/example.ts',
+    'export const read = (value: { localStorage: string }) => value.localStorage;',
+    false,
+  ],
+  [
     'feature importa app por caminho relativo',
     'apps/web/src/features/credito/pages/example.ts',
     "import { x } from '../../../app/x'; void x;",
