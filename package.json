@@ -22,7 +22,9 @@
     "dev:down": "node infra/docker/dev.mjs down",
     "db:migrate": "pnpm --filter @libera-ai/api db:migrate",
     "db:seed": "pnpm --filter @libera-ai/api db:seed",
-    "test:integration": "node --test tests/integration/*.test.mjs",
+    "identidade:provisionar-analista": "node infra/docker/dev.mjs provisionar-analista",
+    "identidade:reconciliar-cadastro": "node infra/docker/dev.mjs reconciliar-cadastro",
+    "test:integration": "pnpm --filter @libera-ai/api db:generate && node --test tests/integration/*.test.mjs",
     "test:e2e": "pnpm --filter @libera-ai/web test:e2e",
     "test:acceptance": "node --test tests/acceptance/*.test.mjs"
   },

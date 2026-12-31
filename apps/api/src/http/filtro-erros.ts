@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { codigoSeguro } from '../infra/diagnostico';
+import { CampoInvalido } from '../modules/identidade/domain/validacao';
+import { FalhaIdentidade } from '../modules/identidade/application/falha';
 import { ErroApi } from './erro-api';
 
 @Catch()
@@ -14,6 +16,8 @@ export class FiltroErros implements ExceptionFilter {
     const http = contexto.switchToHttp();
     const resposta = http.getResponse<Response>();
     const publico = erro instanceof ErroApi ? erro : classificarErro(erro);
+    if (erro instanceof FalhaIdentidade && erro.opcoes.retryAfter)
+      resposta.set('Retry-After', String(erro.opcoes.retryAfter));
     if (publico.status === 500)
       registrarFalha(http.getRequest<Request>(), erro);
     if (resposta.headersSent) return resposta.end();
@@ -39,6 +43,23 @@ function registrarFalha(requisicao: Request, erro: unknown) {
 }
 
 function classificarErro(erro: unknown): ErroApi {
+  if (erro instanceof FalhaIdentidade) return new ErroApi(erro.codigo);
+  if (erro instanceof CampoInvalido)
+    return new ErroApi(
+      'CAMPO_INVALIDO',
+      erro.campo
+        ? [
+            {
+              campo: erro.campo,
+              codigo: erro.codigo,
+              mensagem:
+                erro.codigo === 'SENHA_EXCEDE_BYTES'
+                  ? 'Use até 72 bytes. Acentos e emojis podem ocupar mais de um byte.'
+                  : 'Verifique o valor informado.',
+            },
+          ]
+        : undefined,
+    );
   if (erro && typeof erro === 'object' && 'type' in erro) {
     switch (erro.type) {
       case 'entity.too.large':

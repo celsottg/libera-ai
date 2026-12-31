@@ -33,7 +33,7 @@ jobs:
       - name: Conferir cliente gerado
         run: pnpm api-client:check
 
-      - name: Verificar tipos
+      - name: Gerar Prisma Client e verificar tipos
         run: pnpm typecheck
 
       - name: Executar ESLint
@@ -76,5 +76,5 @@ jobs:
       - name: Testar o build da web em Chromium
         run: pnpm test:e2e
 
-      - name: Construir imagens e testar duas subidas com Docker Compose
+      - name: Construir imagens e testar instalação e Identidade com Docker Compose
         run: pnpm test:acceptance

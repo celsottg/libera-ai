@@ -49,8 +49,9 @@ export function validarContrato(caso: string, resposta: Resposta): void {
     const valor =
       nome.toLowerCase() === 'set-cookie' &&
       Array.isArray(cabecalho) &&
-      cabecalho.length === 1
-        ? cabecalho[0]
+      cabecalho.every((item) => typeof item === 'string') &&
+      cabecalho.length > 0
+        ? cabecalho.join('\n')
         : cabecalho;
     // Cache-Control é prescrito pelo contrato mesmo quando o campo required é omitido.
     const obrigatorio =

@@ -21,6 +21,7 @@ import {
 import { validarContrato } from './suporte/contrato';
 
 @Controller('exemplo')
+@PoliticaRota({ acesso: 'contexto' })
 class ExemploController {
   @Get() obter() {
     return { ok: true };
@@ -68,6 +69,7 @@ describe('T03 HTTP', () => {
     app = await criarAplicacao({
       configuracao: {
         segredoPreSessao: 'segredo-ficticio-somente-teste-123456',
+        segredoIdentidade: 'segredo-identidade-ficticio-somente-teste-12345',
         origens: ['http://localhost:3000'],
         docsLocal: true,
       },
@@ -175,6 +177,7 @@ describe('documentação OP2 a OP4', () => {
     const app = await criarAplicacao({
       configuracao: {
         segredoPreSessao: 'segredo-ficticio-somente-teste-123456',
+        segredoIdentidade: 'segredo-identidade-ficticio-somente-teste-12345',
         origens: ['http://localhost:3000'],
       },
       banco: { verificar: async () => {} },
@@ -198,6 +201,7 @@ describe('documentação OP2 a OP4', () => {
     const app = await criarAplicacao({
       configuracao: {
         segredoPreSessao: 'segredo-ficticio-somente-teste-123456',
+        segredoIdentidade: 'segredo-identidade-ficticio-somente-teste-12345',
         origens: ['http://localhost:3000'],
         docsLocal: true,
       },
@@ -248,6 +252,7 @@ describe('interceptador do Swagger', () => {
     const app = await criarAplicacao({
       configuracao: {
         segredoPreSessao: 'segredo-ficticio-somente-teste-123456',
+        segredoIdentidade: 'segredo-identidade-ficticio-somente-teste-12345',
         origens: ['http://localhost:3000'],
         docsLocal: true,
       },
@@ -311,6 +316,7 @@ describe('prontidão com falha e recuperação do banco', () => {
     const app = await criarAplicacao({
       configuracao: {
         segredoPreSessao: 'segredo-ficticio-somente-teste-123456',
+        segredoIdentidade: 'segredo-identidade-ficticio-somente-teste-12345',
         origens: ['http://localhost:3000'],
       },
       banco: {

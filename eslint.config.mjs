@@ -10,6 +10,7 @@ export default defineConfig(
     ignores: [
       '**/dist/**',
       '**/coverage/**',
+      'apps/api/src/generated/**',
       'docs/**',
       'packages/api-client/src/schema.d.ts',
     ],

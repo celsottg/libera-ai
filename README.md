@@ -2,7 +2,7 @@
 
 Plataforma acadêmica de simulação, solicitação e análise de crédito desenvolvida como projeto de pós-graduação da FIAP.
 
-**Plano aprovado · v0.48.** Este documento descreve o comportamento aprovado para o MVP. O repositório inclui o monorepo, o cliente HTTP tipado, as verificações de qualidade e o ambiente Docker local. Use apenas contas, respostas e documentos fictícios.
+**Plano aprovado · v0.48.** Este documento descreve o comportamento aprovado para o MVP. O repositório inclui o monorepo, o cliente HTTP tipado, a API de Identidade, as verificações de qualidade e o ambiente Docker local. Use apenas contas, respostas e documentos fictícios.
 
 ## Desenvolvimento local
 
@@ -21,7 +21,7 @@ Com Docker e o plugin Compose em execução, rode na raiz:
 pnpm dev:up
 ```
 
-O comando gera os segredos locais em `infra/docker/.env` com permissão `0600`, prepara as redes locais, inicia o PostgreSQL, Auth e Storage, aplica as migrações, cria os exemplos fictícios e sobe a API e a web. Acesse [127.0.0.1:8080](http://127.0.0.1:8080). O NestJS expõe o contexto anônimo em `GET /api/v1/contexto` e a [documentação Swagger local](http://127.0.0.1:8080/api/docs). A sonda `GET /api/saude` verifica o PostgreSQL pela rede interna da pilha e é bloqueada no proxy público. Só a web publica uma porta, limitada à interface de loopback. A web e a API compartilham a rede de entrada. O Supabase fica em uma rede interna separada, à qual só a API e as tarefas de banco se conectam.
+O comando gera os segredos locais em `infra/docker/.env` com permissão `0600`, prepara as redes locais, inicia o PostgreSQL, Auth e Storage, aplica as migrações, cria os exemplos fictícios e sobe a API e a web e confirma que o contexto da API responde pelo proxy. Acesse [127.0.0.1:8080](http://127.0.0.1:8080). O NestJS expõe o contexto anônimo e autenticado em `GET /api/v1/contexto`, cadastro, login, saída, pergunta inicial, recuperação e consulta de analistas ativos. Consulte a [documentação Swagger local](http://127.0.0.1:8080/api/docs). A sonda `GET /api/saude` verifica o PostgreSQL pela rede interna da pilha e é bloqueada no proxy público. Só a web publica uma porta, limitada à interface de loopback. A web e a API compartilham a rede de entrada. O Supabase fica em uma rede interna separada, à qual só a API e as tarefas de banco se conectam.
 
 O catálogo começa com Crédito pessoal, Consignado e Financiamento de veículos. A carga cria `cliente@example.test`, `analista1@example.test` e `analista2@example.test` no Supabase Auth. A senha inicial local é `DEMO_PASSWORD` no arquivo gerado. A resposta fictícia do cliente à pergunta sobre o primeiro animal é `DEMO_RECOVERY_ANSWER`, gerada por instalação no mesmo arquivo. O banco guarda somente seu hash Argon2id com sal individual. Os analistas começam com a pergunta pendente. O bucket `comprovantes` é privado. Repetir `pnpm dev:up` mantém os dados, as identidades e os segredos existentes. Se o nome, a taxa ou a vigência de uma versão inicial estiverem divergentes no banco, a carga interrompe e preserva a linha para conferência.
 
@@ -30,24 +30,43 @@ O catálogo começa com Crédito pessoal, Consignado e Financiamento de veículo
 - Para uma instância paralela, informe um `LIBERA_PROJECT` exclusivo, uma `LIBERA_WEB_PORT` livre e um `LIBERA_ENV_FILE` em diretório já existente. Dentro do checkout, use um nome `.env` ou `.env.*` para o arquivo de segredos. Use os mesmos valores ao encerrar. Consulte [as opções locais](.env.example).
 - Com Podman rootless, aponte `DOCKER_HOST` para o socket compatível em execução e use `LIBERA_BUILD_ENGINE=podman` para construir as imagens.
 
-Conserve o arquivo de ambiente junto da instalação. Ao subir uma instalação completa da T02, o comando acrescenta `PRE_SESSAO_SECRET` ao arquivo de modo atômico e preserva seu conteúdo anterior. Se o arquivo estiver ausente ou incompleto, restaure o original pelo mesmo caminho antes de subir novamente. Os volumes existentes dependem das credenciais e chaves originais. Mantenha a permissão `0600` em POSIX. Se a permissão estiver aberta, corrija-a com `chmod 600` no arquivo. Use `dev:down --volumes` somente quando quiser descartar a instalação e seus dados.
+Conserve o arquivo de ambiente junto da instalação. Ao subir uma instalação completa da T02, T03 ou T04, o comando acrescenta as chaves ainda ausentes entre `PRE_SESSAO_SECRET`, `IDENTIDADE_SECRET` e `OPERATOR_DATABASE_URL`. A atualização atômica preserva os bytes anteriores e a permissão `0600`. Se o arquivo estiver ausente ou incompleto, restaure o original pelo mesmo caminho antes de subir novamente. Os volumes existentes dependem das credenciais e chaves originais. Mantenha a permissão `0600` em POSIX. Se a permissão estiver aberta, corrija-a com `chmod 600` no arquivo. Use `dev:down --volumes` somente quando quiser descartar a instalação e seus dados.
 
 Em caso de falha, `dev:up` informa a etapa, o resultado do comando e, quando disponíveis, o estado e a saúde dos serviços. Mantenha privados os logs internos do PostgreSQL, inclusive os da inicialização da imagem Supabase.
 
 ### Migrações e carga
 
-O esquema de aplicação e as migrações estão em [apps/api/prisma](apps/api/prisma). A tarefa temporária `migrate` executa `prisma migrate deploy` com `libera_migrador` e `MIGRATION_DATABASE_URL`. Para reaplicar as migrações e a carga no ambiente local, rode `pnpm dev:up`. Para um banco descartável preparado separadamente, `pnpm db:migrate` lê `MIGRATION_DATABASE_URL` com `?schema=app` e espera o provisionamento de [papéis e extensão](infra/docker/supabase/provision.sql).
+O esquema de aplicação e as migrações estão em [apps/api/prisma](apps/api/prisma). A tarefa temporária `migrate` executa `prisma migrate deploy` com `libera_migrador` e `MIGRATION_DATABASE_URL`. Para reaplicar as migrações e a carga no ambiente local, rode `pnpm dev:up`. A API gera o Prisma Client ao executar os testes, verificar tipos ou compilar, sem precisar de banco nem da URL de migração.
+
+Na instalação ou atualização manual de um banco, execute primeiro o script de provisionamento como administrador. Depois use a credencial `libera_migrador` e `?schema=app` em `MIGRATION_DATABASE_URL` para rodar `pnpm db:migrate`. [Script de provisionamento](infra/docker/supabase/provision.sql)
+
+Se `202612190002_operador` falhar por ausência do papel, execute o provisionamento e marque a migração como revertida com a credencial do migrador. A migração valida o papel antes de aplicar permissões.
+
+```sh
+pnpm --filter @libera-ai/api exec prisma migrate resolve --rolled-back 202612190002_operador
+pnpm db:migrate
+```
 
 A tarefa `seed` recebe `SEED_DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DEMO_PASSWORD` e `DEMO_RECOVERY_ANSWER`. Seu papel PostgreSQL, `libera_seed`, pode inserir dados de demonstração nas tabelas de usuários e modalidades. A API executa com `libera_api` e recebe apenas `API_DATABASE_URL` para o banco.
 
 Para alterar o modelo, gere a diferença entre o esquema anterior e o novo com `prisma migrate diff`, revise as alterações e o SQL complementar e versione a migração. Valide a sequência numa base descartável. Consulte [o ensaio do modelo físico](docs/arquitetura/prisma/README.md) para o fluxo adotado e [as evidências da T02](docs/desenvolvimento/t02.md) para os cenários testados.
 
+### Operações de Identidade
+
+Os comandos locais usam o perfil `tools` do Compose e a credencial `OPERATOR_DATABASE_URL`, do papel `libera_operador`. Execute-os depois de `pnpm dev:up`.
+
+- `pnpm identidade:provisionar-analista` lê um objeto JSON com `nome`, `cpf`, `email` e `senha` pelo stdin. A conta entra como analista e configura a pergunta no primeiro acesso autenticado.
+- `pnpm identidade:reconciliar-cadastro < /dev/null` examina todas as reservas pendentes. Para processar uma reserva específica, envie um objeto JSON com `cadastroRef` pelo stdin. O vínculo usa a marca gravada pela aplicação nos metadados do Auth. Sem marca e sem evidência divergente após ler todas as páginas, uma reserva com mais de 15 minutos pode ser liberada.
+
+Redirecione a entrada a partir de um arquivo de acesso restrito ou de outro canal seguro. Os comandos exibem somente o resultado operacional ou as contagens.
+
 ### Executar web e API sem contêineres
 
-No terminal da API, configure a origem do Vite e gere um segredo local antes da primeira execução. Reutilize um segredo local estável para preservar pré-sessões entre reinícios.
+No terminal da API, configure a origem do Vite e gere dois segredos locais antes da primeira execução. Reutilize os segredos para preservar pré-sessões e sessões entre reinícios.
 
 ```sh
 export PRE_SESSAO_SECRET="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("hex"))')"
+export IDENTIDADE_SECRET="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("hex"))')"
 export API_ORIGINS=http://localhost:5173
 export API_DOCS_LOCAL=true
 pnpm dev:api
@@ -57,11 +76,13 @@ Em outro terminal, execute `pnpm dev:web` e abra [localhost:5173](http://localho
 
 - `PRE_SESSAO_SECRET` tem pelo menos 32 caracteres. A pré-sessão anônima vale 12 horas a partir da emissão.
 - `API_ORIGINS` é uma lista de origens HTTP ou HTTPS exatas, separadas por vírgula. O Docker local configura `127.0.0.1` e `localhost` na porta publicada. Para origens HTTPS, o cookie usa `Secure`.
-- `API_DOCS_LOCAL=true` abre a interface e os arquivos do contrato em `/api/docs`. O valor padrão deixa a documentação fechada.
-- `API_DATABASE_URL` aponta para um PostgreSQL de desenvolvimento acessível com a credencial de execução. Sem a URL, AP1 e Swagger local funcionam, e a sonda responde 503.
+- `API_DOCS_LOCAL=true` abre a documentação e habilita consultas e escritas via Swagger. No modo padrão, `/api/docs`, o JSON, o YAML e os recursos da interface exigem sessão de analista e só permitem executar GET pelo Swagger.
+- `IDENTIDADE_SECRET` tem pelo menos 32 caracteres. Protege as sessões e as referências de recuperação. A sessão usa cookie HttpOnly sem expiração de navegador explícita e validade técnica de 30 dias, estendida nas renovações.
+- `API_DATABASE_URL` aponta para o PostgreSQL com a credencial `libera_api`. A pré-sessão e o Swagger local funcionam com a API avulsa. As operações que consultam identidade e a sonda precisam do banco.
+- `SUPABASE_URL` aponta para o gateway privado. `SUPABASE_SERVICE_ROLE_KEY` autoriza a API e as tarefas restritas a falar com o Auth. Mantenha ambas na configuração do servidor.
 - `API_TRUST_PROXY_HOPS` vale 0 por padrão. O Docker local configura um salto, e o nginx sobrescreve o endereço encaminhado com o endereço do cliente.
 
-Consulte as [evidências da T03](docs/desenvolvimento/t03.md).
+Consulte as [evidências da T05](docs/desenvolvimento/t05.md) e as [evidências da T03](docs/desenvolvimento/t03.md).
 
 ### Base da interface web
 

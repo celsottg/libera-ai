@@ -14,11 +14,12 @@ import {
 } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { createServer } from 'node:net';
-import { request as httpRequest } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { solicitarHttp } from '../support/http-aceite.mjs';
+import { verificarIdentidadeT05 } from './t05-auth-helper.mjs';
 
 const freePort = () =>
   new Promise((resolve, reject) => {
@@ -387,30 +388,12 @@ test(
           password,
         );
       verifyAuthAndStorage();
-      assert.equal((await fetch(`http://127.0.0.1:${port}/`)).status, 200);
-      const apiResponse = await fetch(`http://127.0.0.1:${port}/api/`);
+      assert.equal((await solicitarHttp(port, '/')).status, 200);
+      const apiResponse = await solicitarHttp(port, '/api/');
       assert.equal(apiResponse.status, 404);
-      const apiBody = await apiResponse.json();
+      const apiBody = JSON.parse(apiResponse.body);
       assert.equal(apiBody.codigo, 'NAO_ENCONTRADO');
-      const rawGet = (path) =>
-        new Promise((resolve, reject) => {
-          const req = httpRequest({ host: '127.0.0.1', port, path }, (res) => {
-            let body = '';
-            res.setEncoding('utf8');
-            res.on('data', (chunk) => {
-              body += chunk;
-            });
-            res.on('end', () =>
-              resolve({
-                status: res.statusCode,
-                type: res.headers['content-type'],
-                body,
-              }),
-            );
-          });
-          req.on('error', reject);
-          req.end();
-        });
+      const rawGet = (path) => solicitarHttp(port, path);
       for (const path of [
         '/api/saude',
         '/api/saude/',
@@ -421,7 +404,7 @@ test(
       ]) {
         const resposta = await rawGet(path);
         assert.equal(resposta.status, 404, path);
-        assert.match(resposta.type, /text\/html/, path);
+        assert.match(resposta.headers['content-type'], /text\/html/, path);
       }
       const naoBloqueada = await rawGet('/api/saudex');
       assert.equal(naoBloqueada.status, 404);
@@ -603,6 +586,66 @@ test(
         },
         'catálogo divergente e perda de ambiente devem ser recusados sem alterar dados',
       );
+      const operadorT05 = (comando, dados) => {
+        const resultado = spawnSync('pnpm', [comando], {
+          env,
+          input: JSON.stringify(dados),
+          encoding: 'utf8',
+          timeout: 120000,
+        });
+        assert.equal(resultado.status, 0, 'comando operacional deve concluir');
+        const saida = `${resultado.stdout ?? ''}\n${resultado.stderr ?? ''}`;
+        for (const valor of Object.values(dados))
+          assert.ok(
+            !saida.includes(valor),
+            'comando não deve imprimir dados recebidos',
+          );
+      };
+      const criarIdentidadeT05 = (dados) =>
+        run(
+          'docker',
+          [
+            'compose',
+            '--env-file',
+            envFile,
+            '-p',
+            `${project}-back`,
+            '-f',
+            'infra/docker/back/compose.yaml',
+            'exec',
+            '-T',
+            'api',
+            'node',
+            '-e',
+            `const fs = require('node:fs');
+         (async () => {
+           const d = JSON.parse(fs.readFileSync(0, 'utf8'));
+           const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+           const r = await fetch(process.env.SUPABASE_URL + '/auth/v1/admin/users', {
+             method: 'POST', headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key },
+             body: JSON.stringify({ email: d.email, password: d.senha, email_confirm: true, app_metadata: { cadastro_ref: d.cadastroRef } }),
+           });
+           if (!r.ok) process.exit(1);
+         })().catch(() => process.exit(1));`,
+          ],
+          JSON.stringify(dados),
+        );
+      try {
+        await verificarIdentidadeT05(
+          port,
+          () =>
+            compose('supabase', 'logs', '--no-color', 'db', 'auth', 'gateway') +
+            compose('back', 'logs', '--no-color', 'api'),
+          operadorT05,
+          sql,
+          criarIdentidadeT05,
+        );
+      } catch (erro) {
+        const saude = saudeInterna().status;
+        const proxy = (await rawGet('/api/saudex')).status;
+        erro.message += `; prontidão interna ${saude}, proxy ${proxy}`;
+        throw erro;
+      }
     } catch (error) {
       originalError = error;
     } finally {
@@ -674,7 +717,7 @@ test(
         let pronta = false;
         for (let i = 0; i < 50; i++) {
           try {
-            await fetch(`http://127.0.0.1:${port}/api/saudex`);
+            await solicitarHttp(port, '/api/saudex');
             pronta = true;
             break;
           } catch {
@@ -682,12 +725,12 @@ test(
           }
         }
         assert.ok(pronta, 'nginx inicia para o ensaio');
-        const ler = async (valor) =>
-          (
-            await fetch(`http://127.0.0.1:${port}/api/saudex`, {
-              headers: { 'X-Forwarded-For': valor },
-            })
-          ).json();
+        const ler = async (valor) => {
+          const resposta = await solicitarHttp(port, '/api/saudex', {
+            headers: { 'X-Forwarded-For': valor },
+          });
+          return JSON.parse(resposta.body);
+        };
         const a = await ler('192.0.2.1');
         const b = await ler('192.0.2.2');
         return {
@@ -696,7 +739,7 @@ test(
             a.ip === b.ip &&
             a.ip !== '192.0.2.1' &&
             b.ip !== '192.0.2.2',
-          saude: (await fetch(`http://127.0.0.1:${port}/api/saude`)).status,
+          saude: (await solicitarHttp(port, '/api/saude')).status,
         };
       } finally {
         docker('rm', '-f', front);

@@ -6,6 +6,9 @@ import { codigoSeguro } from './infra/diagnostico';
 async function iniciar() {
   const {
     PRE_SESSAO_SECRET = '',
+    IDENTIDADE_SECRET = '',
+    SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY,
     API_ORIGINS = '',
     API_TRUST_PROXY_HOPS = '0',
     API_DOCS_LOCAL,
@@ -15,6 +18,10 @@ async function iniciar() {
   const app = await criarAplicacao({
     configuracao: {
       segredoPreSessao: PRE_SESSAO_SECRET,
+      segredoIdentidade: IDENTIDADE_SECRET,
+      bancoIdentidadeUrl: API_DATABASE_URL,
+      supabaseUrl: SUPABASE_URL,
+      supabaseServiceRoleKey: SUPABASE_SERVICE_ROLE_KEY,
       origens: API_ORIGINS
         ? API_ORIGINS.split(',').map((origem) => origem.trim())
         : [],
@@ -33,7 +40,8 @@ void iniciar().catch((erro: unknown) => {
   if (
     (erro instanceof Error && erro.message.startsWith('Configure API_')) ||
     (erro instanceof Error &&
-      erro.message.startsWith('Configure PRE_SESSAO_SECRET'))
+      (erro.message.startsWith('Configure PRE_SESSAO_SECRET') ||
+        erro.message.startsWith('Configure IDENTIDADE_SECRET')))
   )
     console.error(erro.message);
   else {

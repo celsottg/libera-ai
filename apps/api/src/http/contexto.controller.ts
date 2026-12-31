@@ -1,27 +1,13 @@
 import { Controller, Get, Header, Inject, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { PreSessao } from '../infra/pre-sessao';
-
-const perguntas = [
-  { codigo: 'NOME_MAE', texto: 'Qual é o nome completo da sua mãe?' },
-  {
-    codigo: 'PRIMEIRO_ANIMAL',
-    texto: 'Qual era o nome do seu primeiro animal de estimação?',
-  },
-  { codigo: 'FILME_FAVORITO', texto: 'Qual é o seu filme favorito?' },
-];
-
-export function lerCookiePreSessao(requisicao: Request): string | undefined {
-  const cookies = requisicao.headers.cookie
-    ?.split(';')
-    .map((parte) => parte.trim())
-    .filter((parte) => parte.startsWith('preSessao='));
-  if (cookies?.length === 1) return cookies[0]?.slice('preSessao='.length);
-}
-
-export const COOKIE_SEGURO = Symbol('cookie seguro');
+import { PERGUNTAS } from '../modules/identidade/domain/modelo';
+import { COOKIE_SEGURO, cookieDeContexto, lerCookie } from './cookies';
+import { contextoSessao } from './guarda-api';
+import { PoliticaRota } from './politica-rota';
 
 @Controller('contexto')
+@PoliticaRota({ acesso: 'contexto' })
 export class ContextoController {
   constructor(
     private readonly preSessao: PreSessao,
@@ -34,17 +20,24 @@ export class ContextoController {
     @Req() requisicao: Request,
     @Res({ passthrough: true }) resposta: Response,
   ) {
-    let csrfToken = this.preSessao.tokenDe(lerCookiePreSessao(requisicao));
+    const sessao = contextoSessao(requisicao);
+    if (sessao)
+      return {
+        usuario: sessao.usuario,
+        csrfToken: sessao.csrfToken,
+        perguntas: PERGUNTAS,
+      };
+
+    let csrfToken = this.preSessao.tokenDe(lerCookie(requisicao, 'preSessao'));
     if (!csrfToken) {
       const novo = this.preSessao.emitir();
-      resposta.cookie('preSessao', novo.cookie, {
-        httpOnly: true,
-        secure: this.cookieSeguro,
-        sameSite: 'lax',
-        path: '/api',
-      });
+      resposta.cookie(
+        'preSessao',
+        novo.cookie,
+        cookieDeContexto(this.cookieSeguro),
+      );
       csrfToken = novo.token;
     }
-    return { usuario: null, csrfToken, perguntas };
+    return { usuario: null, csrfToken, perguntas: PERGUNTAS };
   }
 }

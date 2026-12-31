@@ -12,6 +12,9 @@ BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'libera_seed') THEN
     CREATE ROLE libera_seed LOGIN NOINHERIT;
   END IF;
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'libera_operador') THEN
+    CREATE ROLE libera_operador LOGIN NOINHERIT;
+  END IF;
 END
 $roles$;
 

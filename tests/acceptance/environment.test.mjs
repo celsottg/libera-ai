@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import {
   chmodSync,
   mkdtempSync,
@@ -319,9 +321,60 @@ for (const cenario of [
         assert.ok(atual.startsWith(original + '\n'));
         assert.match(atual, /\nPRE_SESSAO_SECRET=.+\n/);
         assert.equal(statSync(file).mode & 0o777, 0o600);
-      } else assert.equal(atual, original);
+      } else
+        assert.ok(
+          atual === original,
+          'o ambiente anterior deve permanecer intacto',
+        );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 }
+
+test('dev:up espera o contexto da API responder através do proxy após a subida', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'libera-proxy-ready-'));
+  let chamadas = 0;
+  const proxy = createServer((req, res) => {
+    assert.equal(req.url, '/api/v1/contexto');
+    chamadas++;
+    if (chamadas === 1) res.writeHead(502).end();
+    else
+      res
+        .writeHead(200, { 'Content-Type': 'application/json' })
+        .end('{"usuario":null}');
+  });
+  try {
+    proxy.listen(0, '127.0.0.1');
+    await once(proxy, 'listening');
+    writeFileSync(
+      join(dir, 'docker'),
+      `#!/bin/sh
+if [ "$1" = network ] && [ "$2" = inspect ]; then
+  case "$3" in *-private) internal=true;; *) internal=false;; esac
+  printf '[{"Internal":%s,"Labels":{"io.libera-ai.local-project":"liberafixture"}}]' "$internal"
+fi
+exit 0
+`,
+      { mode: 0o700 },
+    );
+    const resultado = spawn(process.execPath, ['infra/docker/dev.mjs', 'up'], {
+      env: {
+        ...process.env,
+        LIBERA_BUILD_ENGINE: 'docker',
+        PATH: `${dir}:${process.env.PATH}`,
+        LIBERA_ENV_FILE: join(dir, '.env'),
+        LIBERA_PROJECT: 'liberafixture',
+        LIBERA_WEB_PORT: String(proxy.address().port),
+      },
+      stdio: 'ignore',
+      timeout: 30000,
+    });
+    const [status] = await once(resultado, 'close');
+    assert.equal(status, 0);
+    assert.equal(chamadas, 2);
+  } finally {
+    proxy.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

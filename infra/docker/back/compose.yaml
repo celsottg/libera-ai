@@ -9,6 +9,7 @@ services:
     restart: unless-stopped
     environment:
       PRE_SESSAO_SECRET: ${PRE_SESSAO_SECRET:?execute pnpm dev:up}
+      IDENTIDADE_SECRET: ${IDENTIDADE_SECRET:?execute pnpm dev:up}
       API_ORIGINS: ${API_ORIGINS:-http://127.0.0.1:8080,http://localhost:8080}
       API_DOCS_LOCAL: ${API_DOCS_LOCAL:-false}
       API_TRUST_PROXY_HOPS: ${API_TRUST_PROXY_HOPS:-0}
@@ -47,6 +48,16 @@ services:
       SEED_DATABASE_URL: ${SEED_DATABASE_URL:?execute pnpm dev:up}
       DEMO_PASSWORD: ${DEMO_PASSWORD}
       DEMO_RECOVERY_ANSWER: ${DEMO_RECOVERY_ANSWER:-}
+      SUPABASE_URL: http://gateway:8000
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+    networks: [private]
+
+  operador:
+    image: localhost/${LIBERA_PROJECT:-libera-ai}-db-tools:dev
+    profiles: [tools]
+    entrypoint: [node, dist/modules/identidade/infra/operador.js]
+    environment:
+      OPERATOR_DATABASE_URL: ${OPERATOR_DATABASE_URL:?execute pnpm dev:up}
       SUPABASE_URL: http://gateway:8000
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
     networks: [private]

@@ -1,8 +1,9 @@
-import { Controller, Get, Param, Res } from '@nestjs/common';
+import { Controller, Get, Header, Inject, Param, Res } from '@nestjs/common';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Response } from 'express';
 import { getAbsoluteFSPath } from 'swagger-ui-dist';
+import { PoliticaRota } from './politica-rota';
 import { ErroApi } from './erro-api';
 
 const diretorioContrato = resolve(__dirname, '../../../..', 'docs/api');
@@ -24,12 +25,14 @@ const pagina = `<!doctype html>
 <body><main id="swagger-ui"></main></body>
 </html>`;
 
-const inicializador = `'use strict';
+export const DOCS_LOCAL = Symbol('documentação local');
+
+const inicializador = (local: boolean) => `'use strict';
 SwaggerUIBundle({
   url: '/api/docs/openapi.json',
   dom_id: '#swagger-ui',
   validatorUrl: null,
-  supportedSubmitMethods: ['get', 'post', 'put', 'delete'],
+  supportedSubmitMethods: ${local ? "['get', 'post', 'put', 'delete']" : "['get']"},
   withCredentials: true,
   requestInterceptor: async (requisicao) => {
     const metodo = requisicao.method?.toUpperCase();
@@ -54,13 +57,17 @@ SwaggerUIBundle({
 `;
 
 @Controller('api/docs')
+@PoliticaRota({ acesso: 'analista', docs: true })
 export class DocsController {
+  constructor(@Inject(DOCS_LOCAL) private readonly docsLocal: boolean) {}
   @Get()
+  @Header('Cache-Control', 'no-store')
   abrir(@Res() resposta: Response) {
     return resposta.type('text/html').send(pagina);
   }
 
   @Get('openapi.json')
+  @Header('Cache-Control', 'no-store')
   async json(@Res() resposta: Response) {
     return resposta
       .type('application/json')
@@ -68,6 +75,7 @@ export class DocsController {
   }
 
   @Get('openapi.yaml')
+  @Header('Cache-Control', 'no-store')
   async yaml(@Res() resposta: Response) {
     return resposta
       .type('application/yaml')
@@ -75,11 +83,15 @@ export class DocsController {
   }
 
   @Get('swagger-initializer.js')
+  @Header('Cache-Control', 'no-store')
   iniciar(@Res() resposta: Response) {
-    return resposta.type('application/javascript').send(inicializador);
+    return resposta
+      .type('application/javascript')
+      .send(inicializador(this.docsLocal));
   }
 
   @Get(':recurso')
+  @Header('Cache-Control', 'no-store')
   async recurso(@Param('recurso') nome: string, @Res() resposta: Response) {
     const tipo = recursos.get(nome);
     if (!tipo) throw new ErroApi('NAO_ENCONTRADO');
