@@ -4,6 +4,8 @@ module.exports = {
   transform: { '^.+\\.tsx?$': ['ts-jest', { tsconfig: 'tsconfig.json' }] },
   collectCoverageFrom: [
     'src/**/*.ts',
+    '!src/generated/**',
+    '!**/*.test-helper.ts',
     '!src/**/*.test.ts',
     '!src/**/*.spec.ts',
   ],

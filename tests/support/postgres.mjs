@@ -27,6 +27,7 @@ export async function startPostgres() {
       ['migrationUrl', 'libera_migrador'],
       ['apiUrl', 'libera_api'],
       ['seedUrl', 'libera_seed'],
+      ['operatorUrl', 'libera_operador'],
     ]) {
       const url = new URL(adminUrl);
       const secret = password();

@@ -2,7 +2,9 @@
 // O Auth é externo. A FK usuario.auth_id está no complemento SQL.
 generator client {
   provider = "prisma-client"
-  output   = "./generated"
+  output   = "../src/generated/prisma"
+  moduleFormat = "cjs"
+  importFileExtension = ""
 }
 
 datasource db {

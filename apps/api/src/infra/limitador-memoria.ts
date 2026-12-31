@@ -24,6 +24,14 @@ export class LimitadorEmMemoria implements Limitador {
     chave: string,
     { maximo, janelaMs }: PoliticaLimite,
   ): number | undefined {
+    const reserva = this.reservar(chave, { maximo, janelaMs });
+    return typeof reserva === 'number' ? reserva : undefined;
+  }
+
+  reservar(
+    chave: string,
+    { maximo, janelaMs }: PoliticaLimite,
+  ): number | { devolver(): void } {
     if (
       !Number.isSafeInteger(maximo) ||
       maximo < 1 ||
@@ -36,18 +44,30 @@ export class LimitadorEmMemoria implements Limitador {
 
     const agora = this.relogio.agora();
     if (agora >= this.primeiroVencimento) this.expirar(agora);
-    const janela = this.janelas.get(chave);
+    let janela = this.janelas.get(chave);
     if (janela) {
       if (janela.usadas >= maximo) return this.espera(janela.venceEm, agora);
-      janela.usadas++;
-      return;
+    } else {
+      if (this.janelas.size >= this.capacidade)
+        return this.espera(this.primeiroVencimento, agora);
+      janela = { venceEm: agora + janelaMs, usadas: 0 };
+      this.janelas.set(chave, janela);
+      this.primeiroVencimento = Math.min(
+        this.primeiroVencimento,
+        janela.venceEm,
+      );
     }
-    if (this.janelas.size >= this.capacidade)
-      return this.espera(this.primeiroVencimento, agora);
-
-    const venceEm = agora + janelaMs;
-    this.janelas.set(chave, { venceEm, usadas: 1 });
-    this.primeiroVencimento = Math.min(this.primeiroVencimento, venceEm);
+    janela.usadas++;
+    const ocupada = janela;
+    let devolvida = false;
+    return {
+      devolver: () => {
+        if (devolvida || this.janelas.get(chave) !== ocupada) return;
+        devolvida = true;
+        ocupada.usadas--;
+        if (ocupada.usadas === 0) this.janelas.delete(chave);
+      },
+    };
   }
 
   private expirar(agora: number): void {

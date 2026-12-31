@@ -15,6 +15,7 @@ import {
 import { basename, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
+import { setTimeout as esperar } from 'node:timers/promises';
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -35,7 +36,17 @@ const legacySecrets = [
   'DEMO_RECOVERY_ANSWER',
 ];
 
-const preSessionKey = 'PRE_SESSAO_SECRET';
+const novasChaves = {
+  PRE_SESSAO_SECRET: secret,
+  IDENTIDADE_SECRET: secret,
+  OPERATOR_DATABASE_URL: () =>
+    `postgresql://libera_operador:${secret()}@db:5432/postgres`,
+};
+
+const comandosOperador = new Map([
+  ['provisionar-analista', 'provisionar'],
+  ['reconciliar-cadastro', 'reconciliar'],
+]);
 
 class LocalError extends Error {}
 
@@ -138,7 +149,7 @@ function readLocalEnvironment(create) {
       SEED_DATABASE_URL: url('libera_seed'),
       DEMO_PASSWORD: secret(),
       DEMO_RECOVERY_ANSWER: secret(),
-      [preSessionKey]: secret(),
+      ...gerarChaves(Object.keys(novasChaves)),
     };
     const temporary = `${envFile}.${secret()}.tmp`;
     writeFileSync(
@@ -196,13 +207,35 @@ function readLocalEnvironment(create) {
     throw new LocalError(
       'LIBERA_WEB_PORT diverge do arquivo de ambiente existente.',
     );
-  if (create && !Object.hasOwn(values, preSessionKey))
-    values[preSessionKey] = upgradeLocalEnvironment();
-  if (create && values[preSessionKey]?.trim().length < 32)
-    throw new LocalError(
-      'Restaure PRE_SESSAO_SECRET no arquivo de ambiente original. O segredo deve ter pelo menos 32 caracteres.',
+  if (create) {
+    validarChavesAdicionais(values);
+    const faltantes = Object.keys(novasChaves).filter(
+      (key) => !Object.hasOwn(values, key),
     );
+    if (faltantes.length) Object.assign(values, upgradeLocalEnvironment());
+  }
   return values;
+}
+
+function validarChavesAdicionais(values) {
+  for (const key of ['PRE_SESSAO_SECRET', 'IDENTIDADE_SECRET'])
+    if (Object.hasOwn(values, key) && values[key].trim().length < 32)
+      throw new LocalError(
+        `Restaure ${key} no arquivo de ambiente original. O segredo deve ter pelo menos 32 caracteres.`,
+      );
+  if (
+    Object.hasOwn(values, 'OPERATOR_DATABASE_URL') &&
+    !values.OPERATOR_DATABASE_URL.trim()
+  )
+    throw new LocalError(
+      'Restaure OPERATOR_DATABASE_URL no arquivo de ambiente original.',
+    );
+}
+
+function gerarChaves(chaves) {
+  return Object.fromEntries(
+    chaves.map((chave) => [chave, novasChaves[chave]()]),
+  );
 }
 
 function upgradeLocalEnvironment() {
@@ -229,7 +262,11 @@ function upgradeLocalEnvironment() {
       );
     const previous = readFileSync(path);
     const current = parseEnv(previous.toString('utf8'));
-    if (Object.hasOwn(current, preSessionKey)) return current[preSessionKey];
+    validarChavesAdicionais(current);
+    const faltantes = Object.keys(novasChaves).filter(
+      (key) => !Object.hasOwn(current, key),
+    );
+    if (!faltantes.length) return current;
     if (
       ['LIBERA_PROJECT', 'LIBERA_WEB_PORT', ...legacySecrets].some(
         (key) => !current[key]?.trim(),
@@ -239,11 +276,16 @@ function upgradeLocalEnvironment() {
         'O arquivo de ambiente mudou. Restaure o arquivo original antes de subir.',
       );
 
-    const value = secret();
+    const adicionadas = gerarChaves(faltantes);
     const separator = previous.at(-1) === 10 ? '' : '\n';
     const complete = Buffer.concat([
       previous,
-      Buffer.from(`${separator}${preSessionKey}=${value}\n`),
+      Buffer.from(
+        separator +
+          Object.entries(adicionadas)
+            .map(([key, value]) => `${key}=${value}\n`)
+            .join(''),
+      ),
     ]);
     const temporary = `${path}.${secret()}.tmp`;
     writeFileSync(temporary, complete, { flag: 'wx', mode: 0o600 });
@@ -252,7 +294,7 @@ function upgradeLocalEnvironment() {
     } finally {
       if (existsSync(temporary)) unlinkSync(temporary);
     }
-    return value;
+    return { ...current, ...adicionadas };
   } finally {
     closeSync(descriptor);
     unlinkSync(lock);
@@ -275,21 +317,49 @@ function validateOptions(project, port) {
     );
 }
 
-function main() {
+async function verificarProxy(porta) {
+  const url = `http://127.0.0.1:${porta}/api/v1/contexto`;
+  const fim = Date.now() + 20_000;
+  while (Date.now() < fim) {
+    try {
+      const resposta = await fetch(url, {
+        signal: AbortSignal.timeout(1000),
+        redirect: 'error',
+      });
+      await resposta.body?.cancel();
+      if (
+        resposta.status === 200 &&
+        resposta.headers.get('content-type')?.includes('application/json')
+      )
+        return;
+    } catch {
+      // O proxy ainda pode estar resolvendo o destino após a recriação da API.
+    }
+    await esperar(500);
+  }
+  throw new LocalError('Falha ao verificar a API pelo proxy após a subida.');
+}
+
+async function main() {
   const [command, ...args] = process.argv.slice(2);
+  const operador = comandosOperador.get(command);
   if (
-    (command !== 'up' && command !== 'down') ||
+    (!operador && command !== 'up' && command !== 'down') ||
     (args.length && !(command === 'down' && args.join(' ') === '--volumes'))
   )
-    throw new LocalError('Use pnpm dev:up ou pnpm dev:down [--volumes].');
+    throw new LocalError(
+      'Use pnpm dev:up, pnpm dev:down [--volumes] ou um comando de Identidade com dados pelo stdin.',
+    );
   if (command === 'down' && !existsSync(envFile)) return;
+  if (operador && !existsSync(envFile))
+    throw new LocalError('Execute pnpm dev:up antes de operar cadastros.');
   const values = readLocalEnvironment(command === 'up');
   const project = values.LIBERA_PROJECT;
   // O Compose interpola o arquivo até durante down, que não usa credenciais.
   const downDefaults =
     command === 'down'
       ? Object.fromEntries(
-          [...legacySecrets, preSessionKey].map((name) => [
+          [...legacySecrets, ...Object.keys(novasChaves)].map((name) => [
             name,
             'unused-during-down',
           ]),
@@ -318,6 +388,46 @@ function main() {
       ],
       { env, ...options },
     );
+  if (operador) {
+    if (!values.OPERATOR_DATABASE_URL)
+      throw new LocalError(
+        'Execute pnpm dev:up para preparar a credencial do operador.',
+      );
+    const input = readFileSync(0);
+    if (input.byteLength > 16_384)
+      throw new LocalError('A entrada excede o limite de 16 KiB.');
+    const resultado = compose(
+      'back',
+      [
+        '--profile',
+        'tools',
+        'run',
+        '--rm',
+        '--no-deps',
+        '-T',
+        'operador',
+        operador,
+      ],
+      { input, capture: true, probe: true },
+    );
+    const saida = resultado.stdout?.trim();
+    if (
+      /^(ATIVADA|LIBERADA|PRESERVADA|SEM_RESERVA|CAMPO_INVALIDO|CADASTRO_INDISPONIVEL|CADASTRO_EM_CONFERENCIA|SERVICO_INDISPONIVEL|ATIVADA=\d+ LIBERADA=\d+ PRESERVADA=\d+ SEM_RESERVA=\d+)$/.test(
+        saida ?? '',
+      )
+    )
+      console.log(saida);
+    else if (resultado.status !== 0)
+      throw commandFailure(
+        'executar comando de Identidade',
+        'docker compose',
+        resultado,
+      );
+    else
+      throw new LocalError('Resultado do comando de Identidade indisponível.');
+    if (resultado.status !== 0) process.exitCode = 1;
+    return;
+  }
   const services = {
     supabase: ['db', 'auth', 'storage', 'gateway'],
     back: ['api', 'migrate', 'seed'],
@@ -422,6 +532,7 @@ function main() {
     ['libera_migrador', new URL(values.MIGRATION_DATABASE_URL).password],
     ['libera_api', new URL(values.API_DATABASE_URL).password],
     ['libera_seed', new URL(values.SEED_DATABASE_URL).password],
+    ['libera_operador', new URL(values.OPERATOR_DATABASE_URL).password],
   ];
   if (rolePasswords.some(([, password]) => !/^[a-f0-9]{48}$/.test(password)))
     throw new LocalError(
@@ -491,13 +602,14 @@ function main() {
   runCompose('executar carga', 'back', ['run', '--rm', '--no-deps', 'seed']);
   runCompose('iniciar API', 'back', [...wait, '--no-build', 'api']);
   runCompose('iniciar web', 'front', [...wait, '--no-build', 'front']);
+  await verificarProxy(values.LIBERA_WEB_PORT);
   console.log(
     `Libera Aí disponível em http://127.0.0.1:${values.LIBERA_WEB_PORT}/`,
   );
 }
 
 try {
-  main();
+  await main();
 } catch (error) {
   console.error(
     error instanceof LocalError

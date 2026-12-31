@@ -11,6 +11,8 @@ services:
       - -c
       - log_statement=none
       - -c
+      - log_error_verbosity=terse
+      - -c
       - log_min_error_statement=panic
       - -c
       - log_min_duration_statement=-1
@@ -35,6 +37,7 @@ services:
         condition: service_healthy
     environment:
       API_EXTERNAL_URL: http://gateway:8000/auth/v1
+      GOTRUE_LOG_LEVEL: warn
       GOTRUE_API_HOST: '0.0.0.0'
       GOTRUE_API_PORT: '9999'
       GOTRUE_DB_DRIVER: postgres

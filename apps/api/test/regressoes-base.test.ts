@@ -14,25 +14,20 @@ import request from 'supertest';
 import { criarAplicacao } from '../src/app';
 import { ErroApi } from '../src/http/erro-api';
 import { PoliticaRota } from '../src/http/politica-rota';
-import { validarIdCaminho } from '../src/http/campos';
+import { RepositorioMemoria } from '../src/modules/identidade/application/repositorio-memoria.test-helper';
+import { Segredos } from '../src/modules/identidade/infra/segredos';
 import { validarContrato } from './suporte/contrato';
 
 const origem = 'http://localhost:3000';
 const segredoPreSessao = 'segredo-ficticio-somente-teste-123456';
+const segredoIdentidade = 'identidade-ficticia-somente-teste-123456';
+const segredos = new Segredos(segredoIdentidade);
+const cookie = segredos.token();
+const csrfToken = segredos.csrfDaSessao(cookie);
+const sessao = 'sessao=' + cookie;
 
 @Controller('solicitacoes')
-@PoliticaRota({
-  sessao: (req) => {
-    if (req.get('X-Estado-Teste') === 'indisponivel')
-      throw new Error('falha-ficticia-de-banco');
-    return req.get('X-Sessao-Teste');
-  },
-  acesso: (req) => {
-    if (req.get('X-Vinculo-Teste') === 'negado')
-      throw new ErroApi('ACESSO_NEGADO');
-    req.res?.set('X-Acesso-Classe-Teste', 'executado');
-  },
-})
+@PoliticaRota({ acesso: 'sessao' })
 class SolicitacoesTeste {
   @Get(':id')
   obter() {
@@ -40,18 +35,13 @@ class SolicitacoesTeste {
   }
 
   @Post(':id/envio')
-  @PoliticaRota({ operacao: 'envio-teste', sessao: () => 'sessao-metodo' })
+  @PoliticaRota({ operacao: 'envio-teste', acesso: 'analista' })
   enviar() {
     return {};
   }
 
   @Put(':id/risco')
-  @PoliticaRota({
-    acesso: (req) => {
-      validarIdCaminho(req.params.id);
-      req.res?.set('X-Acesso-Metodo-Teste', 'executado');
-    },
-  })
+  @PoliticaRota({ parametrosId: ['id'] })
   risco(@Body() corpo: { risco?: string }) {
     if (Object.getPrototypeOf(corpo) !== Object.prototype) return {};
     if (!corpo.risco) throw new ErroApi('CAMPO_INVALIDO');
@@ -80,6 +70,7 @@ class SolicitacoesTeste {
 }
 
 @Controller('teste-visitante')
+@PoliticaRota({ acesso: 'visitante' })
 class VisitanteTeste {
   @Put()
   alterar() {
@@ -94,72 +85,74 @@ class VisitanteTeste {
 @Module({ controllers: [SolicitacoesTeste, VisitanteTeste] })
 class ModuloRegressoes {}
 
-function criar(origens = [origem]) {
+async function criar(
+  origens = [origem],
+  repositorio = new RepositorioMemoria(),
+) {
+  repositorio.adicionarConta({
+    id: 1n,
+    authId: 'bed8d6ac-bdc7-4f4a-9282-40dcd4b198b4',
+    nome: 'Pessoa Fictícia',
+    emailNormalizado: 'pessoa@example.test',
+    cpf: '01234567890',
+    perfil: 'CLIENTE',
+    situacao: 'ATIVA',
+    cadastroRef: '01deef86-450e-45e1-b01b-3fabe6f024e8',
+    perguntaCodigo: null,
+    respostaHash: null,
+    criadoEm: 0,
+  });
+  const identificadorHash = segredos.hashToken(cookie);
+  const expiraEm = Date.now() + 86_400_000;
+  await repositorio.criarSessao({
+    usuarioId: 1n,
+    criadaEm: 0,
+    expiraEm,
+    identificadorHash,
+    tokensCifrados: segredos.cifrarTokens(
+      { accessToken: 'teste', refreshToken: 'teste', expiraEm },
+      identificadorHash,
+    ),
+  });
   return criarAplicacao({
-    configuracao: { segredoPreSessao, origens },
+    configuracao: { segredoPreSessao, segredoIdentidade, origens },
     modulos: [ModuloRegressoes],
+    identidade: { repositorio },
   });
 }
 
 describe('regressões da base HTTP', () => {
   let app: INestApplication;
+  const repositorio = new RepositorioMemoria();
   beforeAll(async () => {
-    app = await criar();
+    app = await criar([origem], repositorio);
   });
   afterAll(async () => app.close());
 
-  it('o método não apaga a exigência de sessão da classe, mesmo com outro resolvedor', async () => {
+  it('uma política de método que exige analista mantém a exigência de sessão', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/solicitacoes/7/envio')
       .set('Origin', origem)
-      .set('X-CSRF-Token', 'sessao-metodo')
       .send({})
       .expect(401);
   });
 
-  it('prioriza o token da classe quando ambos os resolvedores são válidos', async () => {
+  it('confere CSRF antes do perfil e perfil antes do corpo', async () => {
     const enviar = (token: string) =>
       request(app.getHttpServer())
         .post('/api/v1/solicitacoes/7/envio')
         .set('Origin', origem)
-        .set('X-Sessao-Teste', 'token-classe')
+        .set('Cookie', sessao)
         .set('X-CSRF-Token', token)
-        .send({});
+        .set('Content-Type', 'application/json')
+        .send('{');
 
-    await enviar('token-classe').expect(201);
-    const recusa = await enviar('sessao-metodo').expect(403);
-    expect(recusa.body.codigo).toBe('CSRF_INVALIDO');
-  });
-
-  it('executa os acessos da classe e do método em sequência após CSRF', async () => {
-    const risco = () =>
-      request(app.getHttpServer())
-        .put('/api/v1/solicitacoes/7/risco')
-        .set('Origin', origem)
-        .set('X-Sessao-Teste', 'token-valido');
-
-    const csrf = await risco()
-      .set('X-Vinculo-Teste', 'negado')
-      .send({ risco: 'BAIXO' })
-      .expect(403);
-    expect(csrf.body.codigo).toBe('CSRF_INVALIDO');
-    expect(csrf.headers['x-acesso-classe-teste']).toBeUndefined();
-    expect(csrf.headers['x-acesso-metodo-teste']).toBeUndefined();
-
-    const vinculo = await risco()
-      .set('X-CSRF-Token', 'token-valido')
-      .set('X-Vinculo-Teste', 'negado')
-      .send({ risco: 'BAIXO' })
-      .expect(403);
-    expect(vinculo.body.codigo).toBe('ACESSO_NEGADO');
-    expect(vinculo.headers['x-acesso-metodo-teste']).toBeUndefined();
-
-    await risco()
-      .set('X-CSRF-Token', 'token-valido')
-      .send({ risco: 'BAIXO' })
-      .expect(200)
-      .expect('X-Acesso-Classe-Teste', 'executado')
-      .expect('X-Acesso-Metodo-Teste', 'executado');
+    expect((await enviar('token-incorreto').expect(403)).body.codigo).toBe(
+      'CSRF_INVALIDO',
+    );
+    expect((await enviar(csrfToken).expect(403)).body.codigo).toBe(
+      'ACESSO_NEGADO',
+    );
   });
 
   it.each(['get', 'put'] as const)(
@@ -182,12 +175,11 @@ describe('regressões da base HTTP', () => {
       const resposta = await request(app.getHttpServer())
         .put('/api/v1/solicitacoes/7/risco')
         .set('Origin', origem)
-        .set('X-Sessao-Teste', 'token-valido')
-        .set('X-CSRF-Token', 'token-valido')
+        .set('Cookie', sessao)
+        .set('X-CSRF-Token', csrfToken)
         .set('Content-Type', 'application/json')
         .send(corpo)
-        .expect(422)
-        .expect('X-Acesso-Metodo-Teste', 'executado');
+        .expect(422);
       validarContrato('S10', resposta);
     },
   );
@@ -197,8 +189,8 @@ describe('regressões da base HTTP', () => {
       request(app.getHttpServer())
         [metodo](caminho)
         .set('Origin', origem)
-        .set('X-Sessao-Teste', 'token-valido')
-        .set('X-CSRF-Token', 'token-valido');
+        .set('Cookie', sessao)
+        .set('X-CSRF-Token', csrfToken);
     const campos = await autenticada(
       'put',
       '/api/v1/solicitacoes/7/risco',
@@ -237,9 +229,7 @@ describe('regressões da base HTTP', () => {
       await chamada().expect(401);
       expect(log).not.toHaveBeenCalled();
 
-      const falha = await chamada()
-        .set('X-Sessao-Teste', 'token-valido')
-        .expect(500);
+      const falha = await chamada().set('Cookie', sessao).expect(500);
       expect(falha.body).toEqual({
         codigo: 'ERRO_INTERNO',
         mensagem: 'Não foi possível concluir a operação.',
@@ -264,7 +254,7 @@ describe('regressões da base HTTP', () => {
     try {
       await request(app.getHttpServer())
         .get('/api/v1/solicitacoes/7/falha-com-dados')
-        .set('X-Sessao-Teste', 'token-valido')
+        .set('Cookie', sessao)
         .expect(500);
 
       expect(log.mock.calls).toEqual([
@@ -294,9 +284,12 @@ describe('regressões da base HTTP', () => {
   );
 
   it('sessão temporariamente indisponível dá 503 antes de CSRF', async () => {
+    jest
+      .spyOn(repositorio, 'buscarSessaoComConta')
+      .mockRejectedValueOnce(new Error('falha de banco fictícia'));
     const resposta = await request(app.getHttpServer())
       .put('/api/v1/solicitacoes/7/risco')
-      .set('X-Estado-Teste', 'indisponivel')
+      .set('Cookie', sessao)
       .send({})
       .expect(503);
     validarContrato('S10', resposta);
@@ -372,6 +365,7 @@ it('falha de inicialização informa EADDRINUSE sem detalhes do sistema', async 
           API_DATABASE_URL: '',
           API_ORIGINS: origem,
           PRE_SESSAO_SECRET: segredoPreSessao,
+          IDENTIDADE_SECRET: segredoIdentidade,
         },
         stdio: ['ignore', 'ignore', 'pipe'],
         timeout: 8000,
@@ -390,3 +384,55 @@ it('falha de inicialização informa EADDRINUSE sem detalhes do sistema', async 
     servidor.close();
   }
 }, 10000);
+
+it('recusa iniciar com uma rota sem política declarada', async () => {
+  @Controller('sem-politica')
+  class SemPolitica {
+    @Get()
+    obter() {
+      return {};
+    }
+  }
+  @Module({ controllers: [SemPolitica] })
+  class ModuloSemPolitica {}
+
+  const resultado = await criarAplicacao({
+    configuracao: { segredoPreSessao, segredoIdentidade, origens: [origem] },
+    modulos: [ModuloSemPolitica],
+  }).then(
+    async (app) => {
+      await app.close();
+      return 'iniciada';
+    },
+    (erro: Error) => erro.message,
+  );
+  expect(resultado).toBe('Declare a política de acesso de SemPolitica.obter.');
+});
+
+it('recusa iniciar com uma política pública aplicada a uma escrita', async () => {
+  @Controller('politica-publica')
+  @PoliticaRota({ acesso: 'analista' })
+  class EscritaPublica {
+    @Post()
+    @PoliticaRota({ acesso: 'publica' })
+    alterar() {
+      return {};
+    }
+  }
+  @Module({ controllers: [EscritaPublica] })
+  class ModuloEscritaPublica {}
+
+  const resultado = await criarAplicacao({
+    configuracao: { segredoPreSessao, segredoIdentidade, origens: [origem] },
+    modulos: [ModuloEscritaPublica],
+  }).then(
+    async (app) => {
+      await app.close();
+      return 'iniciada';
+    },
+    (erro: Error) => erro.message,
+  );
+  expect(resultado).toBe(
+    'Declare uma política com CSRF em EscritaPublica.alterar.',
+  );
+});

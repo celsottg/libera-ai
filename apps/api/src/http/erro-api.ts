@@ -6,6 +6,27 @@ export interface ErroCampo {
 
 const errosPublicos = {
   REQUISICAO_INVALIDA: [400, 'Verifique o formato da requisição.'],
+  CREDENCIAIS_INVALIDAS: [401, 'E-mail ou senha inválidos.'],
+  SESSAO_ATIVA: [409, 'Saia da conta atual para continuar.'],
+  CADASTRO_INDISPONIVEL: [
+    409,
+    'Não foi possível cadastrar com os dados informados.',
+  ],
+  PERGUNTA_CONFIGURADA: [409, 'A pergunta de recuperação já foi configurada.'],
+  TENTATIVA_INVALIDA: [422, 'Não foi possível validar a tentativa.'],
+  AUTORIZACAO_INVALIDA: [
+    422,
+    'A autorização de recuperação é inválida ou expirou.',
+  ],
+  SENHAS_DIVERGENTES: [422, 'A senha e a confirmação devem ser iguais.'],
+  CADASTRO_EM_CONFERENCIA: [
+    503,
+    'O cadastro está em conferência. Tente entrar mais tarde.',
+  ],
+  REDEFINICAO_INCERTA: [
+    503,
+    'Não foi possível confirmar a redefinição da senha.',
+  ],
   SESSAO_INVALIDA: [401, 'Autenticação necessária ou inválida.'],
   CSRF_INVALIDO: [403, 'Atualize o contexto do navegador.'],
   ACESSO_NEGADO: [403, 'Você não tem permissão para esta operação.'],

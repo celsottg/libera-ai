@@ -4,3 +4,5 @@ packages/api-client/src/schema.d.ts
 **/coverage/
 docs/api/
 docs/arquitetura/
+
+/apps/api/src/generated/

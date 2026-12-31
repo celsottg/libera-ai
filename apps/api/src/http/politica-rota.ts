@@ -1,15 +1,17 @@
 import { SetMetadata } from '@nestjs/common';
-import type { Request } from 'express';
 import type { PoliticaLimite } from '../application/limitador';
 
+export type AcessoRota =
+  'publica' | 'contexto' | 'visitante' | 'sessao' | 'cliente' | 'analista';
+
 export interface OpcoesPoliticaRota {
-  sessao?: (
-    requisicao: Request,
-  ) => string | undefined | Promise<string | undefined>;
-  acesso?: (requisicao: Request) => void | Promise<void>;
+  acesso?: AcessoRota;
   limite?: PoliticaLimite;
   operacao?: string;
-  tipoCorpo?: 'multipart/form-data';
+  tipoCorpo?: 'multipart/form-data' | 'ignorar';
+  parametrosId?: readonly string[];
+  docs?: boolean;
+  cadastro?: boolean;
 }
 
 export const CHAVE_POLITICA_ROTA = Symbol('política da rota');

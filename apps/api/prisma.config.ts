@@ -1,6 +1,6 @@
-import { defineConfig, env } from 'prisma/config';
+import { defineConfig } from 'prisma/config';
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
-  datasource: { url: env('MIGRATION_DATABASE_URL') },
+  datasource: { url: process.env.MIGRATION_DATABASE_URL },
 });
