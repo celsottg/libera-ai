@@ -78,6 +78,17 @@ const reactions: ReadonlyMap<string, ErrorReaction> = new Map([
 
 export const GENERIC_ERROR = 'Não foi possível concluir a operação.';
 
+export function isUncertainWrite(error: ApiError): boolean {
+  return (
+    error.kind !== 'http' ||
+    (error.status !== null &&
+      error.status >= 500 &&
+      error.status < 600 &&
+      !(error.status === 500 && error.codigo === 'ERRO_INTERNO') &&
+      !(error.status === 503 && error.codigo === 'SERVICO_INDISPONIVEL'))
+  );
+}
+
 export function isCancellation(error: unknown): boolean {
   return (
     isCancelledError(error) ||

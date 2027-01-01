@@ -9,7 +9,10 @@ type Send<T> = (
   options: ApiRequestOptions,
 ) => Promise<{ data?: T; response: Response }>;
 
-export type ApiIntent = { reler?: readonly ApiQueryKey[] };
+export type ApiIntent = {
+  reler?: readonly ApiQueryKey[];
+  sessionWrite?: 'login' | 'logout';
+};
 export type FailedRequest = ApiIntent & {
   requestId: string | undefined;
 };
@@ -57,16 +60,15 @@ export function invalidResponse(status: number | null): ApiError {
 export function createApiRequest({
   getCsrfToken,
   onError,
+  onWriteStart,
   onWrite,
   getAccountVersion,
   getCsrfNoticeVersion,
 }: {
   getCsrfToken: () => string | undefined;
   onError?: (error: ApiError, request: FailedRequest) => void;
-  onWrite?: (
-    queryKeys: readonly ApiQueryKey[],
-    csrfNoticeVersion: number | undefined,
-  ) => void;
+  onWriteStart?: (csrfNoticeVersion: number | undefined) => void;
+  onWrite?: (queryKeys: readonly ApiQueryKey[]) => void;
   getAccountVersion?: () => number;
   getCsrfNoticeVersion?: () => number;
 }): ApiRequest {
@@ -86,6 +88,8 @@ export function createApiRequest({
                 requestId = params.path.id;
               request.headers.delete(csrfHeader);
               if (writes.has(request.method)) {
+                request.signal.throwIfAborted();
+                onWriteStart?.(csrfNoticeVersion);
                 const token = getCsrfToken();
                 if (token) request.headers.set(csrfHeader, token);
               }
@@ -96,18 +100,20 @@ export function createApiRequest({
           },
         ],
       });
-      if (accountVersion !== getAccountVersion?.())
+      outgoing?.signal.throwIfAborted();
+      if (!intent?.sessionWrite && accountVersion !== getAccountVersion?.())
         throw new DOMException('A conta mudou.', 'AbortError');
       if (outgoing && writes.has(outgoing.method))
-        onWrite?.(intent?.reler ?? [], csrfNoticeVersion);
+        onWrite?.(intent?.reler ?? []);
       return result.data as T;
     } catch (error) {
       if (outgoing?.signal.aborted || isCancellation(error)) throw error;
-      if (accountVersion !== getAccountVersion?.())
+      if (!intent?.sessionWrite && accountVersion !== getAccountVersion?.())
         throw new DOMException('A conta mudou.', 'AbortError');
       const failure =
         error instanceof ApiError ? error : invalidResponse(status);
       onError?.(failure, {
+        sessionWrite: intent?.sessionWrite,
         reler:
           outgoing && writes.has(outgoing.method) ? intent?.reler : undefined,
         requestId,

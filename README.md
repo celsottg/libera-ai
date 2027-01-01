@@ -84,13 +84,15 @@ Em outro terminal, execute `pnpm dev:web` e abra [localhost:5173](http://localho
 
 Consulte as [evidências da T05](docs/desenvolvimento/t05.md) e as [evidências da T03](docs/desenvolvimento/t03.md).
 
-### Base da interface web
+### Interface web e acesso
 
-A T04 entrega a página Início, 15 rotas e guardas de visitante, cliente e analista. A abertura consulta `GET /api/v1/contexto` antes de liberar a navegação. O contexto e as consultas ficam em memória. As demais páginas de negócio têm títulos provisórios. AP1 é a operação da API usada nesta etapa.
+A web tem 15 rotas com guardas de visitante, cliente e analista. Ao abrir, consulta `GET /api/v1/contexto` antes de liberar a navegação. A T06 integra Entrar, Criar conta, Esqueci minha senha, Primeiro acesso e Sair à API de Identidade. As áreas de crédito, solicitações e fila têm conteúdo provisório. O contexto e as referências da recuperação ficam em memória.
 
-O código fica em `apps/web/src/app` para rotas, layouts e telas de sistema, `apps/web/src/features` para Identidade, Crédito, Solicitações e Indicadores e `apps/web/src/shared` para o cliente HTTP, a sessão e os componentes do design system. O build do Vite separa os pacotes de visitante, cliente e analista. Os exemplos do OpenAPI são lidos apenas pelos testes. Consulte as [evidências da T04](docs/desenvolvimento/t04.md).
+Para percorrer os fluxos, suba a pilha com `pnpm dev:up` e abra [127.0.0.1:8080](http://127.0.0.1:8080). Crie uma conta de cliente com dados fictícios ou use o cliente da carga. Em Esqueci minha senha, informe o e-mail, responda à pergunta escolhida e defina a nova senha. Para experimentar o Primeiro acesso, entre com um dos analistas da carga que ainda tenha a pergunta pendente ou provisione outro com `pnpm identidade:provisionar-analista`. No celular, use Menu para localizar Sair nas áreas autenticadas. Durante o Primeiro acesso, Sair aparece diretamente no cabeçalho.
 
-Para executar o Playwright localmente, instale o Chromium do Playwright com `pnpm --filter @libera-ai/web exec playwright install chromium` e rode `pnpm test:e2e`. Em máquinas com Chromium instalado, informe seu executável em `CHROMIUM_PATH`. Os testes servem o build e simulam AP1 na rede.
+O código fica em `apps/web/src/app` para rotas e layouts, `apps/web/src/features` para os módulos de negócio e `apps/web/src/shared` para o cliente HTTP, a sessão e os componentes. O Vite carrega sob demanda os pacotes de visitante, cliente e analista. Consulte as [evidências da T04](docs/desenvolvimento/t04.md) e as [evidências da T06](docs/desenvolvimento/t06.md).
+
+Para executar o Playwright localmente, instale o Chromium com `pnpm --filter @libera-ai/web exec playwright install chromium` e rode `pnpm test:e2e`. Para usar um Chromium já instalado, informe seu executável em `CHROMIUM_PATH`. Os testes de tela e de navegador simulam respostas a partir dos exemplos OpenAPI. `pnpm test:acceptance` também usa o Chromium para percorrer a jornada de acesso contra a pilha real que o próprio aceite inicia.
 
 | Comando                    | O que executa                                                                    |
 | -------------------------- | -------------------------------------------------------------------------------- |

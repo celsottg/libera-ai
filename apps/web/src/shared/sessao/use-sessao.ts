@@ -6,13 +6,29 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router';
-import { createApiRequest, type FailedRequest } from '../api/request';
-import { type ApiError, GENERIC_ERROR } from '../api/error';
+import {
+  createApiRequest,
+  invalidResponse,
+  type FailedRequest,
+} from '../api/request';
+import {
+  ApiError,
+  GENERIC_ERROR,
+  isCancellation,
+  isUncertainWrite,
+} from '../api/error';
 import { queryKeys, type ApiQueryKey } from '../api/keys';
-import { obterContexto, type Contexto, type Usuario } from './contexto';
+import {
+  lerLogin,
+  obterContexto,
+  type Contexto,
+  type LoginEntrada,
+  type Usuario,
+} from './contexto';
 
 type Navigation = {
   loginAddress: (path: string) => string;
+  loginDestination: string;
   homeAddress: (usuario: Usuario) => string;
 };
 
@@ -23,6 +39,12 @@ type Notice = {
 } & ({ variant: 'warning'; csrfVersion: number } | { variant: 'error' });
 
 type AccessDenied = { key: string; account: string | null };
+type ActiveRead = { data: Contexto | undefined };
+type Departure = { completion?: Promise<unknown> };
+export type LoginNotice = 'Conta criada' | 'Senha redefinida';
+type Arrival = { fromKey: string; to: string; notice: LoginNotice | 'expired' };
+
+const contextFilter = { queryKey: queryKeys.contexto(), exact: true };
 
 function discardAccountData(cache: QueryClient) {
   const filter = {
@@ -42,7 +64,11 @@ function accountKey(usuario: Usuario | null | undefined) {
   return usuario ? `${usuario.perfil}:${usuario.id}` : null;
 }
 
-export function useSessao({ loginAddress, homeAddress }: Navigation) {
+export function useSessao({
+  loginAddress,
+  loginDestination,
+  homeAddress,
+}: Navigation) {
   const cache = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();
@@ -53,45 +79,52 @@ export function useSessao({ loginAddress, homeAddress }: Navigation) {
     account: string | null;
     signal?: AbortSignal;
   } | null>(null);
-  const refreshingActive = useRef(false);
+  const activeRead = useRef<ActiveRead | null>(null);
+  const departure = useRef<Departure | null>(null);
+  const loginInFlight = useRef(false);
   const [notice, setNotice] = useState<Notice>();
   const [accessDenied, setAccessDenied] = useState<AccessDenied>();
   const [activeDestination, setActiveDestination] = useState<{
     key: string;
     to: string;
   }>();
-  const [resolvingActive, setResolvingActive] = useState(false);
+  const [resolvingActive, setResolvingActive] = useState<ActiveRead | null>(
+    null,
+  );
   const [expiring, setExpiring] = useState(false);
-  const [expiration, setExpiration] = useState<{
-    fromKey: string;
-    to: string;
-  }>();
+  const [leaving, setLeaving] = useState(false);
+  const [resettingLogout, setResettingLogout] = useState(false);
+  const [logoutFromKey, setLogoutFromKey] = useState<string>();
+  const [entering, setEntering] = useState(false);
+  const [csrfReadVersion, setCsrfReadVersion] = useState<number>();
+  const [arrival, setArrival] = useState<Arrival>();
   const address = location.pathname + location.search;
 
   useLayoutEffect(() => {
     latestLocation.current = location;
-    if (
-      expiration &&
-      expiration.fromKey !== location.key &&
-      expiration.to !== address
-    )
-      setExpiration(undefined);
-  }, [address, expiration, location]);
+    if (logoutFromKey && logoutFromKey !== location.key)
+      setLogoutFromKey(undefined);
+    if (arrival && arrival.fromKey !== location.key && arrival.to !== address)
+      setArrival(undefined);
+  }, [address, arrival, location, logoutFromKey]);
 
   const context = useQuery({
-    queryKey: queryKeys.contexto(),
+    queryKey: contextFilter.queryKey,
     queryFn: async ({ signal }) => {
       const read = expirationRead.current;
       if (read && !read.signal) read.signal = signal;
       const fresh = await obterContexto(signal);
+      signal.throwIfAborted();
+
       const current = accountKey(
-        cache.getQueryData<Contexto>(queryKeys.contexto())?.usuario,
+        cache.getQueryData<Contexto>(contextFilter.queryKey)?.usuario,
       );
       const next = accountKey(fresh.usuario);
-      // As tentativas da mesma consulta compartilham o sinal. Uma releitura
-      // posterior usa outro sinal e volta a confiar na resposta do AP1.
+      // As tentativas da mesma consulta compartilham o sinal.
       if (
-        read?.signal === signal &&
+        read &&
+        read === expirationRead.current &&
+        read.signal === signal &&
         next !== null &&
         (read.account === null || next === read.account)
       ) {
@@ -105,69 +138,128 @@ export function useSessao({ loginAddress, homeAddress }: Navigation) {
     },
   });
 
+  const refetch = context.refetch;
+  const relerContexto = useCallback(async () => {
+    // Inclusive quando a consulta anterior ainda não publicou os primeiros dados.
+    void cache.cancelQueries(contextFilter);
+    return (await refetch({ throwOnError: true })).data;
+  }, [cache, refetch]);
+
+  const clearSessionEffects = useCallback(() => {
+    accountVersion.current += 1;
+    expirationRead.current = null;
+    activeRead.current = null;
+    discardAccountData(cache);
+    setResolvingActive(null);
+    setActiveDestination(undefined);
+    setExpiring(false);
+    setArrival(undefined);
+    setNotice(undefined);
+    setCsrfReadVersion(undefined);
+    setAccessDenied(undefined);
+  }, [cache]);
+
+  const finishLogout = useCallback(
+    (current: Departure) => {
+      if (!current.completion) {
+        setLogoutFromKey(latestLocation.current.key);
+        setResettingLogout(true);
+        clearSessionEffects();
+        // resetQueries remove o usuário mesmo se a nova leitura falhar.
+        const refresh = cache.resetQueries(contextFilter);
+        current.completion = Promise.all([
+          refresh,
+          navigate(loginDestination, { replace: true }),
+        ]).finally(() => setResettingLogout(false));
+      }
+      return current.completion;
+    },
+    [cache, clearSessionEffects, loginDestination, navigate],
+  );
+
+  useLayoutEffect(() => {
+    if (departure.current && context.data?.usuario === null)
+      void finishLogout(departure.current);
+  }, [context.data, finishLogout]);
+
   const handleError = useCallback(
     (failure: ApiError, sent: FailedRequest) => {
       const { key, pathname, search } = latestLocation.current;
-      const entry = queryKeys.contexto();
-      const current = cache.getQueryData<Contexto>(entry);
+      const current = cache.getQueryData<Contexto>(contextFilter.queryKey);
       switch (failure.reaction) {
         case 'session-expired': {
+          if (departure.current) {
+            void finishLogout(departure.current);
+            return;
+          }
           if (expirationRead.current) return;
-          expirationRead.current = { account: accountKey(current?.usuario) };
+          const read = { account: accountKey(current?.usuario) };
+          expirationRead.current = read;
           accountVersion.current += 1;
           discardAccountData(cache);
           setNotice(undefined);
           setExpiring(true);
           const to = loginAddress(pathname + search);
-          setExpiration({ fromKey: key, to });
+          setArrival({ fromKey: key, to, notice: 'expired' });
           void Promise.all([
             navigate(to, { replace: true }),
-            cache.resetQueries({ queryKey: entry, exact: true }),
+            cache.resetQueries(contextFilter),
           ]).finally(() => {
-            expirationRead.current = null;
-            setExpiring(false);
+            if (expirationRead.current === read) {
+              expirationRead.current = null;
+              setExpiring(false);
+            }
           });
           return;
         }
-        case 'csrf':
+        case 'csrf': {
+          const version = ++csrfNoticeVersion.current;
           setNotice({
             key,
             account: accountKey(current?.usuario),
             variant: 'warning',
-            csrfVersion: ++csrfNoticeVersion.current,
+            csrfVersion: version,
             message: 'Por segurança, refaça a ação.',
           });
-          void cache.refetchQueries(
-            { queryKey: entry, exact: true },
-            { cancelRefetch: false },
-          );
+          if (sent.sessionWrite !== 'logout') {
+            setCsrfReadVersion(version);
+            void relerContexto()
+              .catch(() => undefined)
+              .finally(() => {
+                setCsrfReadVersion((pending) =>
+                  pending === version ? undefined : pending,
+                );
+              });
+          }
           return;
+        }
         case 'session-active': {
-          if (refreshingActive.current) return;
-          refreshingActive.current = true;
-          setResolvingActive(true);
-          const warnUnresolved = () =>
+          if (activeRead.current) return;
+          const read = { data: current };
+          activeRead.current = read;
+          setResolvingActive(read);
+          const warnUnresolved = () => {
+            if (activeRead.current !== read) return;
             setNotice({
               key,
               account: accountKey(current?.usuario),
               variant: 'error',
               message: GENERIC_ERROR,
             });
-          void cache
-            .refetchQueries(
-              { queryKey: entry, exact: true },
-              { cancelRefetch: false, throwOnError: true },
-            )
-            .then(() => {
-              const usuario = cache.getQueryData<Contexto>(entry)?.usuario;
-              if (usuario)
-                setActiveDestination({ key, to: homeAddress(usuario) });
+          };
+          void relerContexto()
+            .then((fresh) => {
+              if (activeRead.current !== read) return;
+              if (fresh?.usuario)
+                setActiveDestination({ key, to: homeAddress(fresh.usuario) });
               else warnUnresolved();
             })
             .catch(warnUnresolved)
             .finally(() => {
-              refreshingActive.current = false;
-              setResolvingActive(false);
+              if (activeRead.current === read) {
+                activeRead.current = null;
+                setResolvingActive(null);
+              }
             });
           return;
         }
@@ -190,48 +282,172 @@ export function useSessao({ loginAddress, homeAddress }: Navigation) {
       if (sent.reler && (failure.status === 404 || failure.status === 409))
         invalidateRelated(cache, sent.reler);
     },
-    [cache, homeAddress, loginAddress, navigate],
+    [cache, finishLogout, homeAddress, loginAddress, navigate, relerContexto],
   );
 
   const request = useMemo(
     () =>
       createApiRequest({
         getCsrfToken: () =>
-          cache.getQueryData<Contexto>(queryKeys.contexto())?.csrfToken,
+          cache.getQueryData<Contexto>(contextFilter.queryKey)?.csrfToken,
         onError: handleError,
-        onWrite: (keys, startedWithNotice) => {
+        onWriteStart: (startedWithNotice) => {
           setNotice((previous) =>
             previous?.variant === 'warning' &&
             previous.csrfVersion === startedWithNotice
               ? undefined
               : previous,
           );
-          invalidateRelated(cache, keys);
         },
+        onWrite: (keys) => invalidateRelated(cache, keys),
         getAccountVersion: () => accountVersion.current,
         getCsrfNoticeVersion: () => csrfNoticeVersion.current,
       }),
     [cache, handleError],
   );
 
+  async function entrar(body: LoginEntrada) {
+    if (loginInFlight.current || departure.current) return;
+    loginInFlight.current = true;
+    setEntering(true);
+    const version = accountVersion.current;
+    try {
+      const data = await request(
+        async (api, options) => {
+          const result = await api.POST('/sessao', { ...options, body });
+          if (result.response.status !== 200)
+            throw invalidResponse(result.response.status);
+          return { ...result, data: lerLogin(result.data) };
+        },
+        { sessionWrite: 'login' },
+      );
+
+      if (version !== accountVersion.current) {
+        clearSessionEffects();
+        await cache.resetQueries(contextFilter);
+        return;
+      }
+      void cache.cancelQueries(contextFilter);
+      const previous = cache.getQueryData<Contexto>(contextFilter.queryKey);
+      if (previous) {
+        clearSessionEffects();
+        cache.setQueryData(contextFilter.queryKey, { ...previous, ...data });
+      } else {
+        clearSessionEffects();
+        await cache.resetQueries(contextFilter);
+      }
+    } catch (error) {
+      if (error instanceof ApiError && isUncertainWrite(error)) {
+        if (version !== accountVersion.current) {
+          clearSessionEffects();
+          await cache.resetQueries(contextFilter);
+          return;
+        }
+        const fresh = await relerContexto().catch(() => undefined);
+        if (fresh?.usuario) {
+          clearSessionEffects();
+          return;
+        }
+      }
+      throw error;
+    } finally {
+      loginInFlight.current = false;
+      setEntering(false);
+    }
+  }
+
+  async function sair() {
+    if (departure.current || loginInFlight.current) return;
+    const closing: Departure = {};
+    departure.current = closing;
+    setLeaving(true);
+    setNotice(undefined);
+    try {
+      await request(
+        async (api, options) => {
+          const result = await api.DELETE('/sessao', options);
+          if (result.response.status !== 204)
+            throw invalidResponse(result.response.status);
+          return result;
+        },
+        { sessionWrite: 'logout' },
+      );
+      await finishLogout(closing);
+    } catch (error) {
+      if (closing.completion) return;
+      const csrf = error instanceof ApiError && error.reaction === 'csrf';
+      if (csrf || (error instanceof ApiError && isUncertainWrite(error))) {
+        const fresh = await relerContexto().catch(() => undefined);
+        if (fresh?.usuario === null) await finishLogout(closing);
+      }
+      if (!closing.completion && !csrf && !isCancellation(error)) {
+        setNotice({
+          key: latestLocation.current.key,
+          account: accountKey(
+            cache.getQueryData<Contexto>(contextFilter.queryKey)?.usuario,
+          ),
+          variant: 'error',
+          message: 'Não foi possível sair. Tente de novo.',
+        });
+      }
+    } finally {
+      if (closing.completion) await closing.completion;
+      departure.current = null;
+      setLeaving(false);
+    }
+  }
+
+  function irParaEntrar(to: string, loginNotice: LoginNotice) {
+    if (loginNotice === 'Senha redefinida') {
+      void cache.cancelQueries(contextFilter);
+      clearSessionEffects();
+    }
+    setArrival({
+      fromKey: latestLocation.current.key,
+      to,
+      notice: loginNotice,
+    });
+    void navigate(to, { replace: true });
+  }
+
+  const data = resettingLogout
+    ? undefined
+    : resolvingActive
+      ? resolvingActive.data
+      : context.data;
+  const arrivalNotice = arrival?.to === address ? arrival.notice : undefined;
   return {
     context,
+    data,
     request,
-    // O roteador atualiza sua localização antes de o React publicá-la aos guardas.
-    // Aguarde a saída da localização original para que a guarda não navegue de novo.
-    resolvingActive:
-      resolvingActive || expiring || expiration?.fromKey === location.key,
+    relerContexto,
+    entrar,
+    sair,
+    irParaEntrar,
+    leaving,
+    actionsBlocked:
+      Boolean(resolvingActive) ||
+      entering ||
+      leaving ||
+      csrfReadVersion !== undefined,
+    // A guarda aguarda a navegação sem retorno quando a sessão termina.
+    waitingForLoginRoute:
+      expiring ||
+      resettingLogout ||
+      logoutFromKey === location.key ||
+      (arrival?.notice === 'expired' && arrival.fromKey === location.key) ||
+      (leaving && !data?.usuario && location.pathname !== loginDestination),
     activeDestination:
       activeDestination?.key === location.key
         ? activeDestination.to
         : undefined,
-    sessionExpired: expiration?.to === address,
+    arrivalNotice,
     accessDenied:
       accessDenied?.key === location.key &&
-      accessDenied.account === accountKey(context.data?.usuario),
+      accessDenied.account === accountKey(data?.usuario),
     notice:
       notice?.key === location.key &&
-      notice.account === accountKey(context.data?.usuario)
+      notice.account === accountKey(data?.usuario)
         ? notice
         : undefined,
   };

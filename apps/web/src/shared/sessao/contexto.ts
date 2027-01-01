@@ -3,6 +3,7 @@ import { createApiRequest, invalidResponse } from '../api/request';
 
 export type Contexto = components['schemas']['ContextoNavegador'];
 export type Usuario = NonNullable<Contexto['usuario']>;
+export type LoginEntrada = components['schemas']['AutenticarUsuarioEntrada'];
 
 const request = createApiRequest({ getCsrfToken: () => undefined });
 const questionCodes = ['NOME_MAE', 'PRIMEIRO_ANIMAL', 'FILME_FAVORITO'];
@@ -18,10 +19,30 @@ function isUsuario(value: unknown): value is Usuario {
     /^[1-9]\d{0,17}$/.test(value.id) &&
     typeof value.nome === 'string' &&
     value.nome.trim().length > 0 &&
+    [...value.nome].length <= 150 &&
     ((value.perfil === 'CLIENTE' && value.configurarPergunta === false) ||
       (value.perfil === 'ANALISTA' &&
         typeof value.configurarPergunta === 'boolean'))
   );
+}
+
+export function lerLogin(
+  value: unknown,
+): Pick<Contexto, 'usuario' | 'csrfToken'> & { usuario: Usuario } {
+  if (!isObject(value)) throw invalidResponse(200);
+  const { csrfToken, expiraEm } = value;
+  if (
+    !isUsuario(value) ||
+    typeof csrfToken !== 'string' ||
+    !csrfToken ||
+    typeof expiraEm !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(expiraEm) ||
+    !Number.isFinite(Date.parse(expiraEm))
+  ) {
+    throw invalidResponse(200);
+  }
+  const { id, nome, perfil, configurarPergunta } = value;
+  return { usuario: { id, nome, perfil, configurarPergunta }, csrfToken };
 }
 
 function isContexto(value: unknown): value is Contexto {

@@ -1,12 +1,20 @@
-import { Suspense, useLayoutEffect, useRef, type ReactNode } from 'react';
+import {
+  Suspense,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { ApiRequestContext } from '../../shared/api/use-api';
 import { Cabecalho, type HeaderLink } from '../../shared/sessao/Cabecalho';
+import { SessaoContext } from '../../shared/sessao/sessao-context';
 import { useSessao } from '../../shared/sessao/use-sessao';
 import { Aviso } from '../../shared/ui/Aviso';
 import { Carregando } from '../../shared/ui/Carregando';
 import { Sistema } from '../pages/Sistema';
 import {
+  accessPath,
   canOpen,
   decideRoute,
   initialPath,
@@ -18,12 +26,18 @@ import {
   type Usuario,
 } from '../routes/model';
 
-function menuLinks(perfil: Perfil): HeaderLink[] {
+function menuLinks(perfil: Perfil, search: string): HeaderLink[] {
   const links = routes.flatMap((route) =>
     'menu' in route &&
     canOpen(route, perfil) &&
     (perfil !== 'VISITANTE' || route.id === 'entrar')
-      ? [{ to: route.path, label: route.menu }]
+      ? [
+          {
+            to:
+              route.id === 'entrar' ? accessPath('entrar', search) : route.path,
+            label: route.menu,
+          },
+        ]
       : [],
   );
   return perfil === 'ANALISTA'
@@ -43,34 +57,54 @@ function homeAddress(usuario: Usuario) {
 export function Raiz({ testPanel }: { testPanel?: ReactNode }) {
   const {
     context,
+    data,
     request,
-    resolvingActive,
+    entrar,
+    sair,
+    leaving,
+    actionsBlocked,
+    relerContexto,
+    irParaEntrar,
+    waitingForLoginRoute,
     activeDestination,
-    sessionExpired,
+    arrivalNotice,
     accessDenied,
     notice,
-  } = useSessao({ loginAddress: loginPath, homeAddress });
+  } = useSessao({
+    loginAddress: loginPath,
+    loginDestination: pathFor('entrar'),
+    homeAddress,
+  });
   const location = useLocation();
   const main = useRef<HTMLElement>(null);
+  const [failedRetries, setFailedRetries] = useState(0);
   const lastView = useRef({ path: location.pathname, title: '', conta: '' });
-  const usuario = context.data?.usuario ?? null;
+  const usuario = data?.usuario ?? null;
   const perfil = usuario?.perfil ?? 'VISITANTE';
   const conta = usuario ? `${usuario.perfil}:${usuario.id}` : perfil;
   const home = initialPath(perfil);
   const decision =
-    context.data && !resolvingActive
+    data && !waitingForLoginRoute
       ? decideRoute(location.pathname, location.search, usuario)
       : null;
 
   let title: string | undefined;
   let content: ReactNode;
   if (!decision) {
-    if (context.isPending || context.isFetching || resolvingActive) {
+    if (context.isPending || context.isFetching || waitingForLoginRoute) {
       content = <Carregando />;
     } else {
       title = 'Serviço indisponível';
       content = (
-        <Sistema title={title} onRetry={() => void context.refetch()}>
+        <Sistema
+          title={title}
+          announceFailure={failedRetries > 0}
+          onRetry={() => {
+            void context.refetch().then(({ isError }) => {
+              if (isError) setFailedRetries((count) => count + 1);
+            });
+          }}
+        >
           Não foi possível abrir a aplicação. Tente de novo.
         </Sistema>
       );
@@ -89,12 +123,22 @@ export function Raiz({ testPanel }: { testPanel?: ReactNode }) {
         Seu perfil não tem acesso a esta página.
       </Sistema>
     );
-  } else if (decision.kind === 'page') {
+  } else if (decision.kind === 'page' && data) {
     title = routeTitle(decision.route, perfil);
     content = (
       <Suspense key={conta} fallback={<Carregando />}>
-        <Outlet context={perfil} />
-        {testPanel}
+        <SessaoContext.Provider
+          value={{
+            contexto: data,
+            entrar,
+            actionsBlocked,
+            relerContexto,
+            irParaEntrar,
+          }}
+        >
+          <Outlet context={perfil} />
+          {testPanel}
+        </SessaoContext.Provider>
       </Suspense>
     );
   }
@@ -106,11 +150,13 @@ export function Raiz({ testPanel }: { testPanel?: ReactNode }) {
     lastView.current = { path: location.pathname, title, conta };
     if (
       previous.path !== location.pathname ||
-      (previous.title && (previous.title !== title || previous.conta !== conta))
+      (previous.title &&
+        (previous.title !== title || previous.conta !== conta)) ||
+      (failedRetries > 0 && title === 'Serviço indisponível')
     ) {
       main.current?.focus();
     }
-  }, [title, location.pathname, conta]);
+  }, [title, location.pathname, conta, failedRetries]);
 
   if (activeDestination) return <Navigate to={activeDestination} replace />;
   if (decision?.kind === 'redirect' && !accessDenied)
@@ -129,18 +175,41 @@ export function Raiz({ testPanel }: { testPanel?: ReactNode }) {
         Pular para o conteúdo
       </a>
       <Cabecalho
-        home={usuario?.configurarPergunta ? pathFor('primeiro') : home}
+        home={usuario?.configurarPergunta ? undefined : home}
         usuario={usuario?.nome}
+        onSair={usuario ? () => void sair() : undefined}
+        saindo={leaving}
         compact={perfil === 'VISITANTE'}
         onCurrentPage={() => main.current?.focus()}
         links={
-          context.data && !usuario?.configurarPergunta ? menuLinks(perfil) : []
+          data && !usuario?.configurarPergunta
+            ? menuLinks(perfil, location.search)
+            : []
         }
       />
-      <main className="conteudo" id="conteudo" tabIndex={-1} ref={main}>
-        {sessionExpired && !resolvingActive && (
+      <main
+        className={
+          decision?.kind === 'page' &&
+          ['entrar', 'cadastro', 'recuperar', 'primeiro'].includes(
+            decision.route.id,
+          )
+            ? 'conteudo conteudo-acesso'
+            : 'conteudo'
+        }
+        id="conteudo"
+        tabIndex={-1}
+        ref={main}
+      >
+        {arrivalNotice === 'expired' && !waitingForLoginRoute && (
           <Aviso variant="warning" title="Sua sessão expirou">
             Entre de novo para continuar.
+          </Aviso>
+        )}
+        {arrivalNotice && arrivalNotice !== 'expired' && !usuario && (
+          <Aviso variant="success" title={arrivalNotice}>
+            {arrivalNotice === 'Conta criada'
+              ? 'Entre com seu e-mail e senha.'
+              : 'Entre com sua nova senha.'}
           </Aviso>
         )}
         {notice && (

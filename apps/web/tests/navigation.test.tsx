@@ -31,7 +31,9 @@ describe('navegação com AP1 na rede', () => {
       expect(router.state.location.pathname).toBe('/primeiro-acesso'),
     );
     expect(
-      await screen.findByRole('heading', { name: 'Primeiro acesso' }),
+      await screen.findByRole('heading', {
+        name: 'Configure sua pergunta de recuperação',
+      }),
     ).toBeTruthy();
   });
 
@@ -101,11 +103,7 @@ it.each(['ilegível', 'rede'])(
     const { element, router } = createApp({ initialEntry: '/fila' });
     render(element);
     expect(
-      await screen.findByRole(
-        'heading',
-        { name: 'Serviço indisponível' },
-        { timeout: 10000 },
-      ),
+      await screen.findByRole('heading', { name: 'Serviço indisponível' }),
     ).toBeTruthy();
     expect(router.state.location.pathname).toBe('/fila');
   },
@@ -123,11 +121,9 @@ it('repete uma vez AP1 quando ocorre falha de rede e recupera a página', async 
   const { element } = createApp({ initialEntry: '/' });
   render(element);
   expect(
-    await screen.findByRole(
-      'heading',
-      { name: /Simule, solicite e acompanhe/ },
-      { timeout: 5000 },
-    ),
+    await screen.findByRole('heading', {
+      name: /Simule, solicite e acompanhe/,
+    }),
   ).toBeTruthy();
   expect(calls).toBe(2);
 });
