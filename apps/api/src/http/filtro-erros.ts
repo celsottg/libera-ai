@@ -9,6 +9,7 @@ import { codigoSeguro } from '../infra/diagnostico';
 import { CampoInvalido } from '../modules/identidade/domain/validacao';
 import { FalhaIdentidade } from '../modules/identidade/application/falha';
 import { FalhaCredito } from '../modules/credito/application/falha';
+import { FalhaSolicitacoes } from '../modules/solicitacoes/application/falha';
 import { ErroApi } from './erro-api';
 
 @Catch()
@@ -16,11 +17,16 @@ export class FiltroErros implements ExceptionFilter {
   catch(erro: unknown, contexto: ArgumentsHost) {
     const http = contexto.switchToHttp();
     const resposta = http.getResponse<Response>();
-    const publico = erro instanceof ErroApi ? erro : classificarErro(erro);
+    const requisicao = http.getRequest<Request>();
+    const publico = requisicao.aborted
+      ? new ErroApi('REQUISICAO_INVALIDA')
+      : erro instanceof ErroApi
+        ? erro
+        : classificarErro(erro);
     if (erro instanceof FalhaIdentidade && erro.opcoes.retryAfter)
       resposta.set('Retry-After', String(erro.opcoes.retryAfter));
-    if (publico.status === 500)
-      registrarFalha(http.getRequest<Request>(), erro);
+    if (publico.status === 500) registrarFalha(requisicao, erro);
+    if (resposta.destroyed) return;
     if (resposta.headersSent) return resposta.end();
 
     return resposta
@@ -46,6 +52,8 @@ function registrarFalha(requisicao: Request, erro: unknown) {
 function classificarErro(erro: unknown): ErroApi {
   if (erro instanceof FalhaIdentidade) return new ErroApi(erro.codigo);
   if (erro instanceof FalhaCredito) return new ErroApi(erro.codigo, erro.erros);
+  if (erro instanceof FalhaSolicitacoes)
+    return new ErroApi(erro.codigo, erro.erros, erro.novaSimulacao);
   if (erro instanceof CampoInvalido)
     return new ErroApi(
       'CAMPO_INVALIDO',

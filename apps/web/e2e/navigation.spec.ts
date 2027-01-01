@@ -47,6 +47,21 @@ for (const [profile, context] of Object.entries(contexts)) {
       await page.route('**/api/v1/contexto', (route) =>
         route.fulfill({ json: context }),
       );
+      await page.route('**/api/v1/solicitacoes/123', (route) =>
+        route.fulfill({
+          json: {
+            ...openapi.paths['/solicitacoes/{id}'].get.responses['200'].content[
+              'application/json'
+            ].examples.titular.value,
+            id: '123',
+          },
+        }),
+      );
+      await page.route('**/api/v1/minhas-solicitacoes*', (route) =>
+        route.fulfill({
+          json: { itens: [], pagina: 1, tamanho: 20, total: 0 },
+        }),
+      );
       await page.goto(path);
       if (profile === 'pendente') {
         await expect(page).toHaveURL(/\/primeiro-acesso$/);
@@ -65,6 +80,23 @@ for (const [profile, context] of Object.entries(contexts)) {
         );
       } else if (profile === 'analista' && path === '/primeiro-acesso') {
         await expect(page).toHaveURL(/\/fila$/);
+      } else if (
+        profile === 'cliente' &&
+        [
+          '/solicitacoes/123',
+          '/solicitacoes/123/documentos',
+          '/solicitacoes/123/decisao',
+          '/solicitacoes/123/auditoria',
+        ].includes(path)
+      ) {
+        await expect(page).toHaveURL(
+          path.endsWith('/documentos')
+            ? /\/solicitacoes\/123\/documentos$/
+            : /\/solicitacoes\/123$/,
+        );
+        await expect(
+          page.getByRole('heading', { name: 'Solicitação #123', level: 1 }),
+        ).toBeVisible();
       } else if (
         profile !== 'visitante' &&
         !allowed.includes(profile === 'cliente' ? 'C' : 'A')

@@ -94,7 +94,7 @@ test('termos não sobrevivem à recarga da Nova solicitação', async ({
     .locator('..');
   await expect(cartao).toBeVisible();
   const largura = (await cartao.boundingBox())!.width;
-  expect(largura).toBe(info.project.name === 'desktop' ? 400 : 358);
+  expect(largura).toBe(info.project.name === 'desktop' ? 480 : 358);
   await capturar(page, info, 'nova-solicitacao');
   expect(
     JSON.stringify(await page.evaluate(() => history.state)),

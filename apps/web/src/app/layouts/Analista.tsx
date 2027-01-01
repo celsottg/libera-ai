@@ -1,6 +1,5 @@
 import { PrimeiroAcesso } from '../../features/identidade/pages/PrimeiroAcesso';
 import { Indicadores } from '../../features/indicadores/pages/Indicadores';
-import { PaginaSolicitacoes } from '../../features/solicitacoes/pages/PaginaSolicitacoes';
 import type { AppRoute } from '../routes/model';
 
 export default function Analista({
@@ -12,5 +11,5 @@ export default function Analista({
 }) {
   if (route.id === 'primeiro') return <PrimeiroAcesso />;
   if (route.id === 'indicadores') return <Indicadores title={title} />;
-  return <PaginaSolicitacoes title={title} />;
+  return <h1>{title}</h1>;
 }

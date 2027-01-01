@@ -16,7 +16,9 @@ export const finalidadeSchema = z
   .transform(normalizarTextoLivre)
   .refine(
     (texto) =>
-      texto.length > 0 && [...texto].length <= 200 && !texto.includes('\0'),
+      /[^\s\u0085]/u.test(texto) &&
+      [...texto].length <= 200 &&
+      !texto.includes('\0'),
     'Informe a finalidade em até 200 caracteres.',
   );
 
@@ -38,5 +40,15 @@ export const termosSimuladosSchema = z.strictObject({
   simulacao: simulacaoCreditoSchema,
   finalidade: finalidadeSchema,
   nomeModalidade: nomeModalidadeSchema,
+  chaveEnvio: z.uuid().optional(),
 });
 export type TermosSimulados = z.output<typeof termosSimuladosSchema>;
+
+export const editarSimulacaoSchema = z.object({
+  chaveEnvio: z.uuid(),
+  modalidade: z.enum(modalidadesCredito),
+  valorCentavos: inteiroPositivo,
+  parcelas: inteiroPositivo,
+  finalidade: finalidadeSchema,
+  modalidadeIndisponivel: z.boolean().optional(),
+});

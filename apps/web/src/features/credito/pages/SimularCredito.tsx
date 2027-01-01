@@ -1,17 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useApiRequest } from '../../../shared/api/use-api';
 import { Formulario } from '../../../shared/form/Formulario';
 import { useFormulario } from '../../../shared/form/use-formulario';
 import { formatarCentavos, lerCentavos } from '../../../shared/lib/centavos';
 import { lerPrazo } from '../../../shared/lib/prazo';
 import {
+  editarSimulacaoSchema,
   finalidadeSchema,
   type TermosSimulados,
 } from '../../../shared/lib/simulacao-credito';
 import { formatarTaxaMensal } from '../../../shared/lib/taxa-mensal';
+import { Aviso } from '../../../shared/ui/Aviso';
 import { CampoTexto } from '../../../shared/ui/CampoTexto';
 import { CampoValor } from '../../../shared/ui/CampoValor';
 import { Carregando } from '../../../shared/ui/Carregando';
@@ -51,6 +53,21 @@ export function SimularCredito({
   const itens = catalogo.data?.itens ?? semModalidades;
   const request = useApiRequest();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [edicao] = useState(
+    () => editarSimulacaoSchema.safeParse(location.state).data,
+  );
+  const limpouEdicao = useRef(false);
+  useLayoutEffect(() => {
+    if (edicao && !limpouEdicao.current) {
+      limpouEdicao.current = true;
+      void navigate(location.pathname, {
+        replace: true,
+        state: null,
+        preventScrollReset: true,
+      });
+    }
+  }, [edicao, location.pathname, navigate]);
   const [resultado, setResultado] = useState<Resultado>();
   const [condicoesAlteradas, setCondicoesAlteradas] = useState(false);
   const form = useForm<CamposSimulacao, unknown, EntradaSimulacao>({
@@ -62,17 +79,17 @@ export function SimularCredito({
       return zodResolver(simulacaoFormSchema(item))(campos, contexto, opcoes);
     },
     defaultValues: {
-      modalidade: '',
-      valorCentavos: '',
-      parcelas: '',
-      finalidade: '',
+      modalidade: edicao?.modalidade ?? '',
+      valorCentavos: edicao ? formatarCentavos(edicao.valorCentavos) : '',
+      parcelas: edicao ? String(edicao.parcelas) : '',
+      finalidade: edicao?.finalidade ?? '',
     },
   });
   const { errors, isSubmitted } = form.formState;
   const { setValue, setError, getValues } = form;
   const modalidade = useWatch({ name: 'modalidade', control: form.control });
   const selecionada = itens.find((item) => item.modalidade === modalidade);
-  const selecionouPrimeira = useRef(false);
+  const selecionouPrimeira = useRef(!!edicao);
   const botaoSimular = useRef<HTMLButtonElement>(null);
   const cartaoResultado = useRef<HTMLElement>(null);
 
@@ -80,13 +97,13 @@ export function SimularCredito({
     if (!selecionouPrimeira.current && itens[0]) {
       selecionouPrimeira.current = true;
       setValue('modalidade', itens[0].modalidade);
-    } else if (modalidade && !selecionada) {
+    } else if (catalogo.data && modalidade && !selecionada) {
       setValue('modalidade', '');
       setError('modalidade', { message: mensagemModalidade });
       setResultado(undefined);
       setCondicoesAlteradas(false);
     }
-  }, [itens, modalidade, selecionada, setError, setValue]);
+  }, [catalogo.data, itens, modalidade, selecionada, setError, setValue]);
 
   const envio = useFormulario({
     form,
@@ -141,6 +158,7 @@ export function SimularCredito({
       simulacao: resultado.simulacao,
       nomeModalidade: resultado.nomeModalidade,
       finalidade: finalidade.data,
+      ...(edicao ? { chaveEnvio: edicao.chaveEnvio } : {}),
     };
     void navigate(novaSolicitacao, { state });
   }
@@ -149,6 +167,12 @@ export function SimularCredito({
   return (
     <>
       <h1>{title}</h1>
+      {edicao?.modalidadeIndisponivel && (
+        <Aviso variant="warning">
+          A modalidade ficou indisponível. Selecione outra modalidade para
+          simular.
+        </Aviso>
+      )}
       {!catalogo.data && catalogo.isFetching && <Carregando />}
       {catalogo.isError && (
         <FalhaApi

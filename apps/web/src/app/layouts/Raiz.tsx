@@ -17,6 +17,7 @@ import {
   accessPath,
   canOpen,
   decideRoute,
+  findRoute,
   initialPath,
   loginPath,
   pathFor,
@@ -26,7 +27,15 @@ import {
   type Usuario,
 } from '../routes/model';
 
-function menuLinks(perfil: Perfil, search: string): HeaderLink[] {
+function menuLinks(
+  perfil: Perfil,
+  pathname: string,
+  search: string,
+): HeaderLink[] {
+  const atual = findRoute(pathname);
+  const noPedido =
+    perfil === 'CLIENTE' &&
+    (atual?.id === 'resumo' || atual?.id === 'documentos');
   const links = routes.flatMap((route) =>
     'menu' in route &&
     canOpen(route, perfil) &&
@@ -36,6 +45,10 @@ function menuLinks(perfil: Perfil, search: string): HeaderLink[] {
             to:
               route.id === 'entrar' ? accessPath('entrar', search) : route.path,
             label: route.menu,
+            secaoAtual: noPedido && route.id === 'minhas',
+            ...(route.id === 'simular'
+              ? { state: { novaSimulacao: true } }
+              : {}),
           },
         ]
       : [],
@@ -183,7 +196,7 @@ export function Raiz({ testPanel }: { testPanel?: ReactNode }) {
         onCurrentPage={() => main.current?.focus()}
         links={
           data && !usuario?.configurarPergunta
-            ? menuLinks(perfil, location.search)
+            ? menuLinks(perfil, location.pathname, location.search)
             : []
         }
       />

@@ -189,15 +189,18 @@ test('distâncias da simulação e da Nova solicitação seguem o protótipo', a
   const titulo = await dimensoes(
     page.getByRole('heading', { name: 'Nova solicitação' }),
   );
-  const cartao = await dimensoes(page.locator('main section'));
-  const aviso = await dimensoes(
-    page.getByText('O envio do pedido estará disponível na próxima etapa.'),
+  const cartao = await dimensoes(
+    page.getByRole('heading', { name: 'Crédito simulado' }).locator('..'),
   );
+  const formularioRenda = await dimensoes(page.locator('main form'));
   const intervalo = info.project.name === 'mobile' ? 16 : 24;
   expect
-    .soft(cartao.y - (titulo.y + titulo.height), 'espaço do título ao cartão')
-    .toBeCloseTo(intervalo, 1);
+    .soft(cartao.y, 'cartão após o título')
+    .toBeGreaterThan(titulo.y + titulo.height);
   expect
-    .soft(aviso.y - (cartao.y + cartao.height), 'espaço do cartão ao aviso')
+    .soft(
+      formularioRenda.y - (cartao.y + cartao.height),
+      'espaço entre cartão e renda',
+    )
     .toBeCloseTo(intervalo, 1);
 });

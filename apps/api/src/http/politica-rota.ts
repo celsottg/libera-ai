@@ -7,11 +7,13 @@ export type AcessoRota =
 export interface OpcoesPoliticaRota {
   acesso?: AcessoRota;
   limite?: PoliticaLimite;
+  limitePorCliente?: PoliticaLimite;
   operacao?: string;
   tipoCorpo?: 'multipart/form-data' | 'ignorar';
   parametrosId?: readonly string[];
   docs?: boolean;
   cadastro?: boolean;
+  validarCorpoNaOperacao?: boolean;
 }
 
 export const CHAVE_POLITICA_ROTA = Symbol('política da rota');

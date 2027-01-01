@@ -1,7 +1,13 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { NavLink, useLocation } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 
-export type HeaderLink = { to: string; label: string; external?: boolean };
+export type HeaderLink = {
+  to: string;
+  label: string;
+  external?: boolean;
+  secaoAtual?: boolean;
+  state?: unknown;
+};
 
 type Props = {
   home?: string;
@@ -92,15 +98,25 @@ export function Cabecalho({
           aria-label="Principal"
           data-open={aberto}
         >
-          {links.map(({ to, label, external }) =>
+          {links.map(({ to, label, external, state, secaoAtual }) =>
             external ? (
               <a key={to} href={to}>
                 {label}
               </a>
+            ) : secaoAtual ? (
+              <Link
+                to={to}
+                key={to}
+                aria-current="true"
+                onClick={() => setMenuLocation(undefined)}
+              >
+                {label}
+              </Link>
             ) : (
               <NavLink
                 key={to}
                 to={to}
+                state={state}
                 end
                 caseSensitive
                 onClick={(event) => {

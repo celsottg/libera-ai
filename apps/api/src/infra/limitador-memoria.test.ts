@@ -34,3 +34,18 @@ describe('limitador em memória', () => {
     expect(limite.consumir('A', porChave)).toBe(3);
   });
 });
+
+test('a cota de 12 envios do cliente volta no instante exato de 60 segundos', () => {
+  let instante = 2_000;
+  const limite = new LimitadorEmMemoria({ agora: () => instante });
+  const politica = { janelaMs: 60_000, maximo: 12 };
+  const cliente = 'S12:1';
+  for (let tentativa = 0; tentativa < 12; tentativa++) {
+    expect(limite.consumir(cliente, politica)).toBeUndefined();
+  }
+  expect(limite.consumir(cliente, politica)).toBe(60);
+  instante += 59_999;
+  expect(limite.consumir(cliente, politica)).toBe(1);
+  instante++;
+  expect(limite.consumir(cliente, politica)).toBeUndefined();
+});

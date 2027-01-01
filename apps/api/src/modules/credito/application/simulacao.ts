@@ -28,20 +28,11 @@ export class SimulacaoCredito {
     return calcularSimulacao(validada, versao);
   }
 
-  async conferirCondicoesDoEnvio(entrada: Corpo) {
-    const erros: ErroCampoCredito[] = [];
-    const validada = validarEntrada(entrada, erros);
-    const versaoConfirmada = inteiroNoIntervalo(
-      entrada.versaoModalidade,
-      'versaoModalidade',
-      1,
-      Number.MAX_SAFE_INTEGER,
-      erros,
-    );
-    if (!validada || versaoConfirmada === undefined)
-      throw new FalhaCredito('CAMPO_INVALIDO', erros);
-
-    const versao = await this.modalidadeVigente(validada.modalidade);
+  async conferirCondicoesDoEnvio(entrada: Corpo, instante?: number) {
+    const { termos, erros } = validarTermosDoEnvio(entrada);
+    if (!termos) throw new FalhaCredito('CAMPO_INVALIDO', erros);
+    const { versaoModalidade: versaoConfirmada, ...validada } = termos;
+    const versao = await this.modalidadeVigente(validada.modalidade, instante);
     const simulacao = calcularSimulacao(validada, versao);
     if (simulacao.versaoModalidade !== versaoConfirmada)
       return { tipo: 'reconfirmar', novaSimulacao: simulacao } as const;
@@ -53,11 +44,33 @@ export class SimulacaoCredito {
     } as const;
   }
 
-  private async modalidadeVigente(modalidade: Modalidade) {
-    const versao = await this.catalogo.buscarModalidadeVigente(modalidade);
+  private async modalidadeVigente(modalidade: Modalidade, instante?: number) {
+    const versao = await this.catalogo.buscarModalidadeVigente(
+      modalidade,
+      instante,
+    );
     if (!versao) throw new FalhaCredito('MODALIDADE_INDISPONIVEL');
     return versao;
   }
+}
+
+export function validarTermosDoEnvio(entrada: Corpo) {
+  const erros: ErroCampoCredito[] = [];
+  const dados = validarEntrada(entrada, erros);
+  const versaoModalidade = inteiroNoIntervalo(
+    entrada.versaoModalidade,
+    'versaoModalidade',
+    1,
+    Number.MAX_SAFE_INTEGER,
+    erros,
+  );
+  return {
+    termos:
+      dados && versaoModalidade !== undefined
+        ? { ...dados, versaoModalidade }
+        : undefined,
+    erros,
+  };
 }
 
 function validarEntrada(
@@ -89,7 +102,11 @@ function validarEntrada(
     typeof entrada.finalidade === 'string'
       ? entrada.finalidade.replace(/\r\n?/g, '\n').normalize('NFC').trim()
       : '';
-  if (!finalidade || [...finalidade].length > 200 || finalidade.includes('\0'))
+  if (
+    !/[^\s\u0085]/u.test(finalidade) ||
+    [...finalidade].length > 200 ||
+    finalidade.includes('\0')
+  )
     erros.push(
       campoInvalido(
         'finalidade',

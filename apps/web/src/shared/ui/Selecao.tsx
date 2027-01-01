@@ -3,6 +3,7 @@ import { Campo, type CampoProps } from './Campo';
 
 type Props = Omit<ComponentPropsWithRef<'select'>, 'children' | 'multiple'> &
   CampoProps & {
+    opcaoInicial?: string;
     opcoes: readonly { value: string; label: string }[];
   };
 
@@ -12,6 +13,7 @@ export function Selecao({
   erro,
   opcoes,
   defaultValue = '',
+  opcaoInicial = 'Selecione uma opção',
   id,
   'aria-describedby': describedBy,
   'aria-invalid': invalid,
@@ -33,7 +35,7 @@ export function Selecao({
           defaultValue={props.value === undefined ? defaultValue : undefined}
         >
           <option value="" disabled>
-            Selecione uma opção
+            {opcaoInicial}
           </option>
           {opcoes.map(({ value, label: texto }) => (
             <option key={value} value={value}>

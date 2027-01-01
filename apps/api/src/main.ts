@@ -13,6 +13,7 @@ async function iniciar() {
     API_TRUST_PROXY_HOPS = '0',
     API_DOCS_LOCAL,
     API_DATABASE_URL,
+    API_REFERENCIA_ARQUIVO_VALIDADE_MS,
     PORT = '3000',
   } = process.env;
   const app = await criarAplicacao({
@@ -28,6 +29,12 @@ async function iniciar() {
       saltosProxy: /^\d+$/.test(API_TRUST_PROXY_HOPS)
         ? Number(API_TRUST_PROXY_HOPS)
         : NaN,
+      referenciaArquivoValidadeMs:
+        API_REFERENCIA_ARQUIVO_VALIDADE_MS === undefined
+          ? undefined
+          : /^\d+$/.test(API_REFERENCIA_ARQUIVO_VALIDADE_MS)
+            ? Number(API_REFERENCIA_ARQUIVO_VALIDADE_MS)
+            : NaN,
       docsLocal: API_DOCS_LOCAL === 'true',
     },
     banco: API_DATABASE_URL ? new BancoPostgres(API_DATABASE_URL) : undefined,
