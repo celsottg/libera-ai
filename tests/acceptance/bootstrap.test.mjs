@@ -20,6 +20,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { solicitarHttp } from '../support/http-aceite.mjs';
 import { verificarIdentidadeT05 } from './t05-auth-helper.mjs';
+import { verificarJornadaWebT06 } from './t06-web-helper.mjs';
 
 const freePort = () =>
   new Promise((resolve, reject) => {
@@ -639,6 +640,13 @@ test(
           operadorT05,
           sql,
           criarIdentidadeT05,
+        );
+        await verificarJornadaWebT06(
+          port,
+          () =>
+            compose('supabase', 'logs', '--no-color', 'db', 'auth', 'gateway') +
+            compose('back', 'logs', '--no-color', 'api') +
+            compose('front', 'logs', '--no-color', 'front'),
         );
       } catch (erro) {
         const saude = saudeInterna().status;

@@ -38,7 +38,7 @@ const routes = [
   ['/solicitacoes/123/auditoria', 'Auditoria', 'A'],
   ['/fila', 'Fila da equipe', 'A'],
   ['/indicadores', 'Indicadores', 'A'],
-  ['/primeiro-acesso', 'Primeiro acesso', 'A'],
+  ['/primeiro-acesso', 'Configure sua pergunta de recuperação', 'A'],
 ] as const;
 
 for (const [profile, context] of Object.entries(contexts)) {
@@ -51,7 +51,10 @@ for (const [profile, context] of Object.entries(contexts)) {
       if (profile === 'pendente') {
         await expect(page).toHaveURL(/\/primeiro-acesso$/);
         await expect(
-          page.getByRole('heading', { name: 'Primeiro acesso', level: 1 }),
+          page.getByRole('heading', {
+            name: 'Configure sua pergunta de recuperação',
+            level: 1,
+          }),
         ).toBeVisible();
       } else if (profile === 'visitante' && allowed !== 'V') {
         await expect(page).toHaveURL(/\/entrar\?/);
@@ -280,7 +283,9 @@ test('visitante não tem menu e analista pendente não tem itens de navegação'
   );
   await page.goto('/primeiro-acesso');
   await expect(
-    page.getByRole('heading', { name: 'Primeiro acesso' }),
+    page.getByRole('heading', {
+      name: 'Configure sua pergunta de recuperação',
+    }),
   ).toBeVisible();
   await expect(page.locator('nav[aria-label="Principal"]')).toHaveCount(0);
 });

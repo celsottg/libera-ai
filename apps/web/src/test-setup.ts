@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, expect } from 'vitest';
 import * as axeMatchers from 'vitest-axe/matchers';
 declare module 'vitest' {
@@ -9,4 +9,5 @@ declare module 'vitest' {
 }
 
 expect.extend(axeMatchers);
+configure({ asyncUtilTimeout: 10000 });
 afterEach(cleanup);

@@ -201,6 +201,15 @@ export function loginPath(target: string): string {
   return retorno ? `${entrar}?${new URLSearchParams({ retorno })}` : entrar;
 }
 
+export function accessPath(
+  id: 'entrar' | 'cadastro' | 'recuperar',
+  search: string,
+) {
+  const path = pathFor(id);
+  const retorno = readReturn(search);
+  return retorno ? `${path}?${new URLSearchParams({ retorno })}` : path;
+}
+
 export function routeTitle(route: AppRoute, profile: Perfil): string {
   return route.id === 'resumo'
     ? profile === 'ANALISTA'

@@ -5,6 +5,7 @@ type Props = {
   title: string;
   children?: string;
   action?: string;
+  announceFailure?: boolean;
 } & (
   | { destination: string; onRetry?: never }
   | { destination?: never; onRetry: () => void }
@@ -15,12 +16,15 @@ export function Sistema({
   children,
   destination,
   action,
+  announceFailure,
   onRetry,
 }: Props) {
   return (
     <>
       <h1>{title}</h1>
-      {children && <p>{children}</p>}
+      {children && (
+        <p role={announceFailure ? 'alert' : undefined}>{children}</p>
+      )}
       <div>
         {destination !== undefined ? (
           <Link className="botao botao-primary" to={destination}>
