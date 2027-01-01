@@ -7,12 +7,12 @@ import { Botao } from '../../../shared/ui/Botao';
 import { FalhaApi } from '../../../shared/ui/FalhaApi';
 import { Selo } from '../../../shared/ui/Selo';
 import { baixarArquivo } from '../api/solicitacoes';
-import type { DetalheTitular } from '../model/respostas';
+import type { DetalhePedido } from '../model/respostas';
 
 type Arquivo =
-  DetalheTitular['documentos'][number]['versoes'][number]['arquivos'][number];
+  DetalhePedido['documentos'][number]['versoes'][number]['arquivos'][number];
 
-export function DocumentosPedido({ pedido }: { pedido: DetalheTitular }) {
+export function DocumentosPedido({ pedido }: { pedido: DetalhePedido }) {
   const request = useApiRequest();
   const [ocupado, setOcupado] = useState<string>();
   const [falha, setFalha] = useState<unknown>();
@@ -63,7 +63,11 @@ export function DocumentosPedido({ pedido }: { pedido: DetalheTitular }) {
       {pendencia && (
         <section className="cartao">
           <div className="titulo-pedido">
-            <h2>Itens pedidos pelo analista</h2>
+            <h2>
+              {pedido.visao === 'RESPONSAVEL'
+                ? 'Documentação pendente'
+                : 'Itens pedidos pelo analista'}
+            </h2>
             <p className="texto-suave">
               {pendencia.itens.filter((item) => item.entregue).length} de{' '}
               {pendencia.itens.length} entregues

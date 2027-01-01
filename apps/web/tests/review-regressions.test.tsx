@@ -13,7 +13,7 @@ import { httpError } from '../src/shared/api/error';
 import { queryKeys } from '../src/shared/api/keys';
 import { useApiRequest } from '../src/shared/api/use-api';
 import { apiExample, contextoExample } from './msw/examples';
-import { createMockServer } from './msw/server';
+import { createMockServer, mockApi } from './msw/server';
 
 const server = createMockServer();
 function AccountPanel() {
@@ -515,6 +515,7 @@ it('falha de rede recuperada pela consulta não deixa aviso global', async () =>
     ),
   );
   server.use(
+    mockApi('S04', 200),
     http.get('*/api/v1/solicitacoes/1042', () =>
       ++calls === 1
         ? HttpResponse.error()

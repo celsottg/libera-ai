@@ -15,11 +15,19 @@ export type ApiIntent = {
 };
 export type FailedRequest = ApiIntent & {
   requestId: string | undefined;
+  pedidoProtegido: boolean;
+  pathname: string | undefined;
 };
 export type ApiRequest = <T>(send: Send<T>, intent?: ApiIntent) => Promise<T>;
 
 const csrfHeader = 'X-CSRF-Token';
 const writes = new Set(['POST', 'PUT', 'DELETE']);
+const rotasDoPedido = new Set([
+  '/solicitacoes/{id}',
+  '/solicitacoes/{id}/revelacoes',
+  '/solicitacoes/{id}/arquivos/{arquivoId}',
+  '/solicitacoes/{id}/transferencias',
+]);
 const client = createApiClient({
   baseUrl: new URL('/api/v1', globalThis.location.origin).href,
   credentials: 'same-origin',
@@ -64,6 +72,7 @@ export function createApiRequest({
   onWrite,
   getAccountVersion,
   getCsrfNoticeVersion,
+  getPathname,
 }: {
   getCsrfToken: () => string | undefined;
   onError?: (error: ApiError, request: FailedRequest) => void;
@@ -71,19 +80,23 @@ export function createApiRequest({
   onWrite?: (queryKeys: readonly ApiQueryKey[]) => void;
   getAccountVersion?: () => number;
   getCsrfNoticeVersion?: () => number;
+  getPathname?: () => string;
 }): ApiRequest {
   async function request<T>(send: Send<T>, intent?: ApiIntent): Promise<T> {
     const accountVersion = getAccountVersion?.();
     const csrfNoticeVersion = getCsrfNoticeVersion?.();
+    const pathname = getPathname?.();
     let outgoing: Request | undefined;
     let requestId: string | undefined;
+    let pedidoProtegido = false;
     let status: number | null = null;
     try {
       const result = await send(client, {
         middleware: [
           {
-            onRequest({ request, params }) {
+            onRequest({ request, params, schemaPath }) {
               outgoing = request;
+              pedidoProtegido = rotasDoPedido.has(schemaPath);
               if (typeof params.path?.id === 'string')
                 requestId = params.path.id;
               request.headers.delete(csrfHeader);
@@ -117,6 +130,8 @@ export function createApiRequest({
         reler:
           outgoing && writes.has(outgoing.method) ? intent?.reler : undefined,
         requestId,
+        pedidoProtegido,
+        pathname,
       });
       throw failure;
     }

@@ -3,6 +3,7 @@ import type { Relogio } from '../../application/relogio';
 import type { PrismaClient } from '../../generated/prisma/client';
 import {
   excedeComprometimento,
+  modalidades,
   validarTermosDoEnvio,
   type ConferirCondicoesDoEnvio,
 } from '../credito/publico';
@@ -16,16 +17,22 @@ import {
   type DestinoPendente,
 } from './application/enviar-arquivo';
 import { FalhaSolicitacoes } from './application/falha';
+import { ConsultarFila, type LeituraFila } from './application/fila';
 import { intervaloLimpezaMs, LimpezaTemporarios } from './application/limpeza';
 import type {
   RegistroPedidos,
   StorageComprovantes,
 } from './application/portas';
 import { RegistroSolicitacao } from './application/registro';
+import {
+  Responsabilidade,
+  type RegistroResponsabilidade,
+} from './application/responsabilidade';
 import { AcessosPrisma } from './infra/acessos-prisma';
 import { ConsultasPrisma } from './infra/consultas-prisma';
 import { ReferenciasCifradas } from './infra/referencias';
 import { RegistroPrisma } from './infra/registro-prisma';
+import { ResponsabilidadePrisma } from './infra/responsabilidade-prisma';
 import { StorageSupabase } from './infra/storage';
 
 export interface ConfiguracaoSolicitacoes {
@@ -40,6 +47,8 @@ export interface OpcoesSolicitacoes {
   registro?: RegistroPedidos;
   consultas?: ConsultasPedido & DestinoPendente;
   acessos?: RegistroAcessos;
+  responsabilidade?: RegistroResponsabilidade;
+  fila?: LeituraFila;
   agendarLimpeza?: boolean;
 }
 
@@ -60,15 +69,14 @@ export function comporSolicitacoes(
       'Configure API_REFERENCIA_ARQUIVO_VALIDADE_MS com um inteiro positivo de até 2147483647.',
     );
   const agora = () => relogio.agora();
-  const consultas =
-    opcoes.consultas ??
-    (prisma
-      ? new ConsultasPrisma(prisma)
-      : {
-          listar: indisponivel,
-          detalhe: indisponivel,
-          destinoPendente: indisponivel,
-        });
+  const consultasPrisma = prisma && new ConsultasPrisma(prisma);
+  const consultas = opcoes.consultas ??
+    consultasPrisma ?? {
+      listar: indisponivel,
+      detalhe: indisponivel,
+      detalheResponsavel: indisponivel,
+      destinoPendente: indisponivel,
+    };
   const acessos =
     opcoes.acessos ??
     (prisma
@@ -85,6 +93,11 @@ export function comporSolicitacoes(
           buscarEnvio: indisponivel,
           gravar: indisponivel,
         });
+  const responsabilidade =
+    opcoes.responsabilidade ??
+    (prisma
+      ? new ResponsabilidadePrisma(prisma)
+      : { sobBloqueio: indisponivel });
   const storage =
     opcoes.storage ??
     (configuracao.supabaseUrl && configuracao.supabaseServiceRoleKey
@@ -155,8 +168,13 @@ export function comporSolicitacoes(
         }
       },
     ),
-    acompanhamento: new Acompanhamento(consultas, agora),
+    acompanhamento: new Acompanhamento(consultas, agora, excedeComprometimento),
+    fila: new ConsultarFila(
+      opcoes.fila ?? consultasPrisma ?? { lerFila: indisponivel },
+      modalidades,
+    ),
     acessos: new AcessosPedido(acessos, storage, agora),
+    responsabilidade: new Responsabilidade(responsabilidade, agora),
     limpeza,
     cicloLimpeza: {
       onApplicationBootstrap() {

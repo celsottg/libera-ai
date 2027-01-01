@@ -917,6 +917,11 @@ test('S12 de pendência verifica titular, item e estado antes de guardar; respon
       'a0b0caef-2b47-4ced-82db-42b2be4c8087',
     ],
   );
+  await admin.query(
+    `INSERT INTO app.arquivo (solicitacao_id,versao_id,posicao,objeto_storage,nome_original,tipo_mime,tamanho_bytes,enviado_em)
+    SELECT $1,id,1,'qa-t08-versao-2.pdf','entrega.pdf','application/pdf',8,$3 FROM app.versao_documento WHERE solicitacao_id=$1 AND documento_id=$2 AND numero=2`,
+    [id, documento, new Date(instante)],
+  );
   assert.equal(
     (await enviarPendente(sessaoB).expect(409)).body.codigo,
     'ESTADO_INVALIDO',
@@ -1034,10 +1039,12 @@ test('S12 de pendência verifica titular, item e estado antes de guardar; respon
   assert.equal(dado.body.cpf, usuarios[1].cpf);
   const abertoResponsavel = await abrir().expect(200);
   assert.equal(abertoResponsavel.headers['cache-control'], 'no-store');
-  await request(app.getHttpServer())
+  const detalheResponsavel = await request(app.getHttpServer())
     .get(`/api/v1/solicitacoes/${id}`)
     .set('Cookie', sessaoAnalista.cookie)
-    .expect(403);
+    .expect(200);
+  validarContrato('S03', detalheResponsavel);
+  assert.equal(detalheResponsavel.body.visao, 'RESPONSAVEL');
   const acessos = await admin.query(
     'SELECT acao FROM app.acesso_restrito WHERE solicitacao_id=$1 ORDER BY id',
     [id],

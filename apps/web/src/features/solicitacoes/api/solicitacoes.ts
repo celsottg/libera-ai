@@ -12,6 +12,7 @@ import {
   revelacaoSchema,
   temporarioSchema,
   type Campo,
+  type DetalhePedido,
 } from '../model/respostas';
 
 export function useMinhasSolicitacoes(pagina: number) {
@@ -35,7 +36,7 @@ export function useMinhasSolicitacoes(pagina: number) {
   });
 }
 
-export function useDetalhePedido(id: string) {
+export function useDetalhePedido(id: string, visao: DetalhePedido['visao']) {
   const request = useApiRequest();
   return useQuery({
     queryKey: queryKeys.solicitacao(id),
@@ -48,7 +49,11 @@ export function useDetalhePedido(id: string) {
         }),
       );
       const resposta = detalheSchema.safeParse(dados);
-      if (!resposta.success || resposta.data.id !== id)
+      if (
+        !resposta.success ||
+        resposta.data.id !== id ||
+        resposta.data.visao !== visao
+      )
         throw invalidResponse(200);
       return resposta.data;
     },

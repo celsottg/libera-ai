@@ -2,7 +2,7 @@
 
 Plataforma acadêmica de simulação, solicitação e análise de crédito desenvolvida como projeto de pós-graduação da FIAP.
 
-**Plano aprovado · v0.48.** Este documento descreve o comportamento aprovado para o MVP. O repositório inclui o monorepo, o cliente HTTP tipado, as APIs de Identidade, Crédito e Solicitações, as telas de acesso, simulação, envio e acompanhamento, as verificações de qualidade e o ambiente Docker local. Use apenas contas, respostas e documentos fictícios.
+**Plano aprovado · v0.55.** Este documento descreve o comportamento aprovado para o MVP. O repositório inclui o monorepo, o cliente HTTP tipado, as APIs de Identidade, Crédito e Solicitações, as telas de acesso, simulação, envio e acompanhamento, a fila da equipe com atribuição e transferência, as verificações de qualidade e o ambiente Docker local. Use apenas contas, respostas e documentos fictícios.
 
 ## Desenvolvimento local
 
@@ -87,7 +87,7 @@ Consulte as [evidências da T05](docs/desenvolvimento/t05.md) e as [evidências 
 
 ### Interface web e acesso
 
-A web tem 15 rotas com guardas de visitante, cliente e analista. Ao abrir, consulta `GET /api/v1/contexto` antes de liberar a navegação. A T06 integra Entrar, Criar conta, Esqueci minha senha, Primeiro acesso e Sair à API de Identidade. A T07 integra Simular crédito. A T08 acrescenta o envio de solicitações e o acompanhamento do titular em Minhas solicitações, Resumo e Documentos. A fila do analista é tratada na T09. O contexto e as referências da recuperação ficam em memória.
+A web tem 15 rotas com guardas de visitante, cliente e analista. Ao abrir, consulta `GET /api/v1/contexto` antes de liberar a navegação. A T06 integra Entrar, Criar conta, Esqueci minha senha, Primeiro acesso e Sair à API de Identidade. A T07 integra Simular crédito. A T08 acrescenta o envio de solicitações e o acompanhamento do titular em Minhas solicitações, Resumo e Documentos. A T09 integra a Fila da equipe e as abas Análise e Documentos do responsável. O contexto e as referências da recuperação ficam em memória.
 
 Para percorrer os fluxos, suba a pilha com `pnpm dev:up` e abra [127.0.0.1:8080](http://127.0.0.1:8080). Crie uma conta de cliente com dados fictícios ou use o cliente da carga. Em Esqueci minha senha, informe o e-mail, responda à pergunta escolhida e defina a nova senha. Para experimentar o Primeiro acesso, entre com um dos analistas da carga que ainda tenha a pergunta pendente ou provisione outro com `pnpm identidade:provisionar-analista`. No celular, use Menu para localizar Sair nas áreas autenticadas. Durante o Primeiro acesso, Sair aparece diretamente no cabeçalho.
 
@@ -95,9 +95,17 @@ Para experimentar a simulação, entre como cliente e abra **Simular crédito** 
 
 Para registrar um pedido, abra **Solicitar este crédito**, informe uma renda líquida fictícia e continue. Escolha o tipo de documento em cada cartão e selecione dois arquivos fictícios, um de identidade e um de renda. Para criar arquivos de exemplo, exporte duas páginas com os textos “Identidade fictícia” e “Renda fictícia”, cada uma em seu próprio PDF. Confira as parcelas, a última parcela e o total na Revisão e clique em **Enviar solicitação**. O Resumo mostra o protocolo. Em **Seus dados**, use **Mostrar** e **Ocultar**. Em **Documentos**, use **Abrir**. O pedido também aparece em **Minhas solicitações**. [Implementação e evidências da T08](docs/desenvolvimento/t08.md)
 
+Para experimentar a fila com as duas contas da carga, registre um pedido como cliente e anote o número. Entre com `analista1@example.test` em uma janela e `analista2@example.test` em outro perfil de navegador, usando a senha `DEMO_PASSWORD` da instalação. Configure a pergunta de recuperação de cada conta no Primeiro acesso, se solicitado.
+
+1. Na primeira conta, abra **Fila** e filtre pela modalidade ou pelo status. Use **Assumir** em um pedido livre. Use **Atualizar** na segunda conta para ver o nome do responsável.
+2. Na primeira conta, use **Abrir**. A aba **Análise** mostra os dados mascarados e o tempo ativo recebido da API. Use **Mostrar** em um campo e **Documentos** para abrir um comprovante pela API.
+3. Volte a **Análise**, selecione **Transferir** e confirme a segunda conta. A primeira volta à fila. Ao reabrir o endereço do pedido com essa conta, a página mostra **Sem acesso a este pedido**. Na segunda conta, use **Atualizar** e **Abrir**.
+
+Em outro pedido livre em Solicitada, use **Atribuir** na tabela ou **Atribuir a um colega** no celular para encaminhá-lo a um analista ativo. [Implementação e evidências da T09](docs/desenvolvimento/t09.md)
+
 O código fica em `apps/web/src/app` para rotas e layouts, `apps/web/src/features` para os módulos de negócio e `apps/web/src/shared` para o cliente HTTP, a sessão e os componentes. O Vite carrega sob demanda os pacotes de visitante, cliente e analista. Consulte as [evidências da T04](docs/desenvolvimento/t04.md) e as [evidências da T06](docs/desenvolvimento/t06.md).
 
-Para executar o Playwright localmente, instale o Chromium com `pnpm --filter @libera-ai/web exec playwright install chromium` e rode `pnpm test:e2e`. Para usar um Chromium já instalado, informe seu executável em `CHROMIUM_PATH`. Os testes de tela e de navegador simulam respostas a partir dos exemplos OpenAPI. `pnpm test:acceptance` também usa o Chromium para percorrer a jornada de acesso, simulação, envio e acompanhamento contra a pilha real que o próprio aceite inicia.
+Para executar o Playwright localmente, instale o Chromium com `pnpm --filter @libera-ai/web exec playwright install chromium` e rode `pnpm test:e2e`. Para usar um Chromium já instalado, informe seu executável em `CHROMIUM_PATH`. Os testes de tela e de navegador simulam respostas a partir dos exemplos OpenAPI. `pnpm test:acceptance` também usa o Chromium para percorrer acesso, simulação, envio, acompanhamento e transferência contra a pilha real que o próprio aceite inicia.
 
 | Comando                    | O que executa                                                                    |
 | -------------------------- | -------------------------------------------------------------------------------- |

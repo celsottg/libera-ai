@@ -19,7 +19,9 @@ import { PoliticaRota } from '../../../http/politica-rota';
 import { AcessosPedido } from '../application/acessos';
 import { Acompanhamento } from '../application/acompanhamento';
 import { EnviarArquivo } from '../application/enviar-arquivo';
+import { ConsultarFila } from '../application/fila';
 import { RegistroSolicitacao } from '../application/registro';
+import { Responsabilidade } from '../application/responsabilidade';
 import { extensoesMime, maximoBytes } from '../domain/arquivo';
 
 interface ParteArquivo {
@@ -41,6 +43,8 @@ export class SolicitacoesController {
     private readonly registro: RegistroSolicitacao,
     private readonly acompanhamento: Acompanhamento,
     private readonly acessos: AcessosPedido,
+    private readonly responsabilidade: Responsabilidade,
+    private readonly fila: ConsultarFila,
   ) {}
 
   @Post('arquivos-temporarios')
@@ -104,11 +108,52 @@ export class SolicitacoesController {
     return this.acompanhamento.listar(ator(req).id, consulta);
   }
 
+  @Get('solicitacoes')
+  @Header('Cache-Control', 'no-store')
+  @PoliticaRota({ acesso: 'analista', operacao: 'S04' })
+  consultarFila(@Query() consulta: Record<string, unknown>) {
+    return this.fila.executar(consulta);
+  }
+
   @Get('solicitacoes/:id')
   @Header('Cache-Control', 'no-store')
   @PoliticaRota({ operacao: 'S03', parametrosId: ['id'] })
   detalhe(@Req() req: Request, @Param('id') id: string) {
     return this.acompanhamento.detalhe(ator(req), id);
+  }
+
+  @Post('solicitacoes/:id/atribuicoes')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @PoliticaRota({
+    acesso: 'analista',
+    operacao: 'S05',
+    parametrosId: ['id'],
+    validarCorpoNaOperacao: true,
+  })
+  atribuir(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() entrada: unknown,
+  ) {
+    return this.responsabilidade.atribuir(ator(req).id, id, entrada);
+  }
+
+  @Post('solicitacoes/:id/transferencias')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @PoliticaRota({
+    acesso: 'analista',
+    operacao: 'S06',
+    parametrosId: ['id'],
+    validarCorpoNaOperacao: true,
+  })
+  transferir(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() entrada: unknown,
+  ) {
+    return this.responsabilidade.transferir(ator(req).id, id, entrada);
   }
 
   @Post('solicitacoes/:id/revelacoes')

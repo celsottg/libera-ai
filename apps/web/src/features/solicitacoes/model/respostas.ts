@@ -23,6 +23,9 @@ const status = z.enum(
 const categoria = z.enum(['IDENTIDADE', 'RENDA', 'COMPLEMENTAR']);
 const texto = z.string().max(1000).regex(/\S/);
 const mascaraRenda = z.literal('R$ ••••,••');
+const nome = z.string().max(150).regex(/\S/u);
+const risco = z.enum(['BAIXO', 'MEDIO', 'ALTO']);
+const analista = z.object({ id, nome });
 
 const linha = z.object({
   id,
@@ -45,6 +48,29 @@ export const listaSchema = z.object({
   tamanho: z.int().min(1).max(100),
   total: z.int().nonnegative(),
 }) satisfies z.ZodType<components['schemas']['ListarMinhasSolicitacoesSaida']>;
+export const filaSchema = listaSchema.extend({
+  itens: z.array(
+    linha.extend({
+      risco: risco.nullable(),
+      alertaInicial: z.boolean(),
+      responsavel: analista.nullable(),
+    }),
+  ),
+}) satisfies z.ZodType<components['schemas']['ConsultarFilaSaida']>;
+export const analistasAtivosSchema = z.object({
+  itens: z.array(analista),
+}) satisfies z.ZodType<components['schemas']['AnalistasAtivos']>;
+export const atribuicaoSchema = z.object({
+  id,
+  versao: inteiroPositivo.min(2),
+  status: z.literal('SOLICITADA'),
+  responsavel: analista,
+}) satisfies z.ZodType<components['schemas']['AtribuirResponsavelSaida']>;
+export const transferenciaSchema = z.object({
+  id,
+  versao: inteiroPositivo.min(2),
+  transferida: z.literal(true),
+}) satisfies z.ZodType<components['schemas']['TransferirSolicitacaoSaida']>;
 export const temporarioSchema = z.object({
   referencia: z.string().min(1),
   expiraEm: instante,
@@ -109,8 +135,7 @@ const proposta = z.object({
   venceEm: instante,
   vencida: z.boolean(),
 });
-export const detalheSchema = linha.extend({
-  visao: z.literal('TITULAR'),
+const detalheComum = linha.extend({
   finalidade: finalidadeSchema,
   versaoModalidade: inteiroPositivo,
   taxaMensal: taxa,
@@ -121,6 +146,9 @@ export const detalheSchema = linha.extend({
   pendencia: pendencia.nullable(),
   proposta: proposta.nullable(),
   podeComentar: z.boolean(),
+});
+const detalheTitular = detalheComum.extend({
+  visao: z.literal('TITULAR'),
   cronologia: z
     .array(
       z.object({
@@ -131,11 +159,44 @@ export const detalheSchema = linha.extend({
     )
     .min(1),
 }) satisfies z.ZodType<components['schemas']['DetalheTitular']>;
+const detalheResponsavel = detalheComum.extend({
+  visao: z.literal('RESPONSAVEL'),
+  nomeCliente: nome,
+  risco: risco.nullable(),
+  alertaInicial: z.boolean(),
+  conferencia: z
+    .object({
+      versaoDocumentoId: id,
+      conferidaEm: instante,
+      excedeLimite: z.boolean(),
+    })
+    .nullable(),
+  relogio: z.object({
+    ultimoIntervalo: z
+      .object({
+        intervaloId: id,
+        iniciadoEm: instante,
+        encerradoEm: instante.nullable(),
+      })
+      .nullable(),
+    tempoAtivoMs: z.int().nonnegative(),
+  }),
+  minuta: z
+    .object({ valorCentavos: valorCredito, taxaMensal: taxa, parcelas })
+    .nullable(),
+}) satisfies z.ZodType<components['schemas']['DetalheResponsavel']>;
+export const detalheSchema = z.discriminatedUnion('visao', [
+  detalheTitular,
+  detalheResponsavel,
+]);
 export const revelacaoSchema = z.discriminatedUnion('campo', [
   z.object({ campo: z.literal('CPF'), cpf: z.string().regex(/^[0-9]{11}$/) }),
   z.object({ campo: z.literal('RENDA_DECLARADA'), valorCentavos: renda }),
   z.object({ campo: z.literal('RENDA_COMPROVADA'), valorCentavos: renda }),
 ]) satisfies z.ZodType<components['schemas']['RevelarCampoSaida']>;
 
-export type DetalheTitular = z.output<typeof detalheSchema>;
+export type DetalhePedido = z.output<typeof detalheSchema>;
+export type DetalheTitular = z.output<typeof detalheTitular>;
+export type DetalheResponsavel = z.output<typeof detalheResponsavel>;
+export type ItemFila = z.output<typeof filaSchema>['itens'][number];
 export type Campo = z.output<typeof revelacaoSchema>['campo'];

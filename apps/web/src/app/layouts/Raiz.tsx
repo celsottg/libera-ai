@@ -33,9 +33,7 @@ function menuLinks(
   search: string,
 ): HeaderLink[] {
   const atual = findRoute(pathname);
-  const noPedido =
-    perfil === 'CLIENTE' &&
-    (atual?.id === 'resumo' || atual?.id === 'documentos');
+  const noPedido = atual?.area === 'pedido';
   const links = routes.flatMap((route) =>
     'menu' in route &&
     canOpen(route, perfil) &&
@@ -45,7 +43,9 @@ function menuLinks(
             to:
               route.id === 'entrar' ? accessPath('entrar', search) : route.path,
             label: route.menu,
-            secaoAtual: noPedido && route.id === 'minhas',
+            secaoAtual:
+              noPedido &&
+              route.id === (perfil === 'ANALISTA' ? 'fila' : 'minhas'),
             ...(route.id === 'simular'
               ? { state: { novaSimulacao: true } }
               : {}),
@@ -127,6 +127,17 @@ export function Raiz({ testPanel }: { testPanel?: ReactNode }) {
     content = (
       <Sistema title={title} destination={home}>
         Confira o endereço ou volte à tela inicial.
+      </Sistema>
+    );
+  } else if (accessDenied === 'pedido') {
+    title = 'Sem acesso a este pedido';
+    content = (
+      <Sistema
+        title={title}
+        destination={home}
+        action={perfil === 'ANALISTA' ? 'Voltar à fila' : 'Minhas solicitações'}
+      >
+        Você não tem permissão para abrir este pedido.
       </Sistema>
     );
   } else if (decision.kind === 'access-denied' || accessDenied) {

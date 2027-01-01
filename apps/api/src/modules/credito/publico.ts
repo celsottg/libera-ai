@@ -2,6 +2,8 @@ import type { SimulacaoCredito } from './application/simulacao';
 
 import { modalidades } from './domain/catalogo';
 
+export { modalidades };
+
 export {
   avaliarCondicoesCredito,
   excedeComprometimento,

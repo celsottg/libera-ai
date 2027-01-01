@@ -41,7 +41,7 @@ export default function Cliente({
         key={`${id}:${route.id}`}
         id={id}
         aba={route.id}
-        minhas={minhas}
+        voltar={minhas}
         resumo={pedido(id)}
         documentos={pathFor('documentos').replace(':id', id)}
       />

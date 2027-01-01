@@ -22,6 +22,7 @@ import { solicitarHttp } from '../support/http-aceite.mjs';
 import { verificarIdentidadeT05 } from './t05-auth-helper.mjs';
 import { verificarJornadaWebT06 } from './t06-web-helper.mjs';
 import { verificarJornadaWebT08 } from './t08-web-helper.mjs';
+import { verificarJornadaWebT09 } from './t09-web-helper.mjs';
 import { verificarLimpezaStorageT08 } from './t08-storage-helper.mjs';
 
 const freePort = () =>
@@ -650,7 +651,8 @@ test(
             compose('back', 'logs', '--no-color', 'api') +
             compose('front', 'logs', '--no-color', 'front'),
         );
-        await verificarJornadaWebT08(port);
+        const enderecoT09 = await verificarJornadaWebT08(port);
+        await verificarJornadaWebT09(port, password, enderecoT09);
         verificarLimpezaStorageT08(compose);
       } catch (erro) {
         const saude = saudeInterna().status;
