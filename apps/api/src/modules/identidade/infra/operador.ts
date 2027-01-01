@@ -4,7 +4,7 @@ import { CadastroIdentidade } from '../application/cadastro';
 import { FalhaIdentidade } from '../application/falha';
 import { CampoInvalido } from '../domain/validacao';
 import { AuthGoTrue } from './auth-gotrue';
-import { criarPrisma } from './prisma';
+import { criarPrisma } from '../../../infra/prisma';
 import { RepositorioPrisma } from './repositorio-prisma';
 import { RespostasArgon2 } from './respostas';
 

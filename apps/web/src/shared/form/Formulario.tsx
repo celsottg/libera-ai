@@ -1,6 +1,6 @@
-import type { FormEventHandler, ReactNode } from 'react';
-import { Aviso } from '../../../shared/ui/Aviso';
-import { Botao } from '../../../shared/ui/Botao';
+import type { FormEventHandler, ReactNode, Ref } from 'react';
+import { Aviso } from '../ui/Aviso';
+import { Botao } from '../ui/Botao';
 
 type Props = {
   onSubmit: FormEventHandler<HTMLFormElement>;
@@ -14,9 +14,11 @@ type Props = {
   seconds: number;
   limitWithoutWait: boolean;
   afterButton?: ReactNode;
+  submitRef?: Ref<HTMLButtonElement>;
+  submitVariant?: 'primary' | 'secondary';
 };
 
-export function FormularioAcesso({
+export function Formulario({
   children,
   onSubmit,
   busy,
@@ -28,6 +30,8 @@ export function FormularioAcesso({
   label,
   busyLabel,
   afterButton,
+  submitRef,
+  submitVariant,
 }: Props) {
   return (
     <form className="cartao" noValidate onSubmit={onSubmit}>
@@ -41,10 +45,12 @@ export function FormularioAcesso({
           </p>
         </Aviso>
       )}
-      <fieldset disabled={locked} className="campos-acesso">
+      <fieldset disabled={locked} className="campos-formulario">
         {children}
         <Botao
           type="submit"
+          ref={submitRef}
+          variant={submitVariant}
           busy={busy}
           busyLabel={busyLabel}
           disabled={submitDisabled}

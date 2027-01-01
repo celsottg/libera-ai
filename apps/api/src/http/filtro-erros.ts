@@ -8,6 +8,7 @@ import type { Request, Response } from 'express';
 import { codigoSeguro } from '../infra/diagnostico';
 import { CampoInvalido } from '../modules/identidade/domain/validacao';
 import { FalhaIdentidade } from '../modules/identidade/application/falha';
+import { FalhaCredito } from '../modules/credito/application/falha';
 import { ErroApi } from './erro-api';
 
 @Catch()
@@ -44,6 +45,7 @@ function registrarFalha(requisicao: Request, erro: unknown) {
 
 function classificarErro(erro: unknown): ErroApi {
   if (erro instanceof FalhaIdentidade) return new ErroApi(erro.codigo);
+  if (erro instanceof FalhaCredito) return new ErroApi(erro.codigo, erro.erros);
   if (erro instanceof CampoInvalido)
     return new ErroApi(
       'CAMPO_INVALIDO',

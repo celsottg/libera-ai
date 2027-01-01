@@ -1,3 +1,4 @@
+import type { PrismaClient } from '../../generated/prisma/client';
 import type { Relogio } from '../../application/relogio';
 import { LimitadorEmMemoria } from '../../infra/limitador-memoria';
 import { CadastroIdentidade } from './application/cadastro';
@@ -15,7 +16,6 @@ import { RecuperacaoIdentidade } from './application/recuperacao';
 import { SessoesIdentidade } from './application/sessoes';
 import { AuthGoTrue } from './infra/auth-gotrue';
 import { CoordenacaoMemoria } from './infra/coordenacao';
-import { criarPrisma } from './infra/prisma';
 import { RepositorioPrisma } from './infra/repositorio-prisma';
 import { RespostasArgon2 } from './infra/respostas';
 import { Segredos } from './infra/segredos';
@@ -37,13 +37,10 @@ export interface ConfiguracaoIdentidade {
 export function comporIdentidade(
   configuracao: ConfiguracaoIdentidade,
   relogio: Relogio,
+  prisma: PrismaClient | undefined,
   opcoes: OpcoesIdentidade = {},
 ) {
   const segredos = new Segredos(configuracao.segredoIdentidade);
-  const prisma =
-    !opcoes.repositorio && configuracao.bancoIdentidadeUrl
-      ? criarPrisma(configuracao.bancoIdentidadeUrl)
-      : undefined;
   const repositorio =
     opcoes.repositorio ??
     (prisma ? new RepositorioPrisma(prisma) : indisponivel);
@@ -93,7 +90,6 @@ export function comporIdentidade(
     ),
     consultas: new ConsultasIdentidade(repositorio, respostas),
     tentativas,
-    encerrar: async () => prisma?.$disconnect(),
   };
 }
 

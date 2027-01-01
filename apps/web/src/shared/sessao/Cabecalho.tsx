@@ -23,6 +23,7 @@ export function Cabecalho({
   compact = false,
 }: Props) {
   const navId = useId();
+  const sairId = `${navId}-sair`;
   const menuButton = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const sairButton = useRef<HTMLButtonElement>(null);
@@ -41,6 +42,7 @@ export function Cabecalho({
   const sair = onSair && (
     <button
       className="cabecalho-sair"
+      id={sairId}
       type="button"
       ref={sairButton}
       disabled={saindo}
@@ -71,26 +73,17 @@ export function Cabecalho({
       ) : (
         <span className="marca">Libera Aí</span>
       )}
-      {(usuario || showMenu) && (
-        <div className="cabecalho-identidade">
-          {usuario && (
-            <span className="cabecalho-nome" title={usuario}>
-              {usuario}
-            </span>
-          )}
-          {showMenu && (
-            <button
-              className="cabecalho-menu"
-              type="button"
-              aria-expanded={aberto}
-              aria-controls={navId}
-              ref={menuButton}
-              onClick={() => setMenuLocation(aberto ? undefined : location.key)}
-            >
-              Menu
-            </button>
-          )}
-        </div>
+      {showMenu && (
+        <button
+          className="cabecalho-menu"
+          type="button"
+          aria-expanded={aberto}
+          aria-controls={onSair ? `${navId} ${sairId}` : navId}
+          ref={menuButton}
+          onClick={() => setMenuLocation(aberto ? undefined : location.key)}
+        >
+          Menu
+        </button>
       )}
       {links.length > 0 && (
         <nav
@@ -129,10 +122,14 @@ export function Cabecalho({
               </NavLink>
             ),
           )}
-          {sair}
         </nav>
       )}
-      {links.length === 0 && sair}
+      {usuario && (
+        <span className="cabecalho-nome" title={usuario}>
+          {usuario}
+        </span>
+      )}
+      {sair}
     </header>
   );
 }

@@ -5,8 +5,8 @@ import {
   GENERIC_ERROR,
   isCancellation,
   type FieldError,
-} from '../../../shared/api/error';
-import { useContextoSessao } from '../../../shared/sessao/sessao-context';
+} from '../api/error';
+import { useContextoSessao } from '../sessao/sessao-context';
 import { useEspera } from './use-espera';
 
 const mensagens: Record<FieldError['codigo'], string> = {
@@ -23,9 +23,10 @@ type Options<Input extends FieldValues, Output extends FieldValues> = {
   onFailure?: (error: ApiError) => boolean;
   onWaitEnd?: () => void;
   onStart?: () => void;
+  responseFocus?: () => HTMLElement | null;
 };
 
-export function useFormularioAcesso<
+export function useFormulario<
   Input extends FieldValues,
   Output extends FieldValues,
 >({
@@ -35,6 +36,7 @@ export function useFormularioAcesso<
   onFailure,
   onWaitEnd,
   onStart,
+  responseFocus,
 }: Options<Input, Output>) {
   const { actionsBlocked } = useContextoSessao();
   const submission = useRef(false);
@@ -54,12 +56,16 @@ export function useFormularioAcesso<
     const target = focus.current;
     if (target instanceof HTMLElement && target.matches(':disabled')) return;
     focus.current = null;
+    const submit = responseFocus?.();
+    const ativo = document.activeElement;
+    const focoPerdido = !ativo || ativo === document.body;
+    if (submit && !focoPerdido && !submit.closest('form')?.contains(ativo))
+      return;
+
     if (typeof target === 'string') form.setFocus(target);
-    else if (
-      target.isConnected &&
-      (!document.activeElement || document.activeElement === document.body)
-    )
-      target.focus();
+    else if (target.isConnected && target === submit)
+      target.focus({ preventScroll: true });
+    else if (target.isConnected && focoPerdido) target.focus();
   });
 
   function showFailure(error: unknown) {
@@ -120,7 +126,7 @@ export function useFormularioAcesso<
         async (data) => {
           const controller = new AbortController();
           pending.current = controller;
-          focus.current = target;
+          focus.current = responseFocus ? responseFocus() : target;
           setBusy(true);
           try {
             await send(data, controller.signal);

@@ -72,6 +72,11 @@ for (const [profile, context] of Object.entries(contexts)) {
         await expect(
           page.getByRole('heading', { name: 'Sem acesso', level: 1 }),
         ).toBeVisible();
+      } else if (profile === 'cliente' && path === '/solicitacoes/nova') {
+        await expect(page).toHaveURL(/\/simular$/);
+        await expect(
+          page.getByRole('heading', { name: 'Simular crédito', level: 1 }),
+        ).toBeVisible();
       } else {
         await expect(
           page.getByRole('heading', {

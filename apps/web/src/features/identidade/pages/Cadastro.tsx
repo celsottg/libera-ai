@@ -10,8 +10,8 @@ import { Aviso } from '../../../shared/ui/Aviso';
 import { CampoTexto } from '../../../shared/ui/CampoTexto';
 import { Selecao } from '../../../shared/ui/Selecao';
 import { cadastrar } from '../api/comandos';
-import { FormularioAcesso } from '../components/FormularioAcesso';
-import { useFormularioAcesso } from '../components/use-formulario-acesso';
+import { Formulario } from '../../../shared/form/Formulario';
+import { useFormulario } from '../../../shared/form/use-formulario';
 import { cadastroSchema } from '../model/formularios';
 
 export function Cadastro({ entrar }: { entrar: string }) {
@@ -35,7 +35,7 @@ export function Cadastro({ entrar }: { entrar: string }) {
     },
   });
   const errors = form.formState.errors;
-  const envio = useFormularioAcesso({
+  const envio = useFormulario({
     form,
     fields: ['nome', 'email', 'cpf', 'senha', 'pergunta', 'resposta'],
     async send(data, signal) {
@@ -77,11 +77,7 @@ export function Cadastro({ entrar }: { entrar: string }) {
           e-mail e senha.
         </Aviso>
       ) : (
-        <FormularioAcesso
-          {...envio}
-          label="Criar conta"
-          busyLabel="Criando conta…"
-        >
+        <Formulario {...envio} label="Criar conta" busyLabel="Criando conta…">
           <CampoTexto
             {...form.register('nome')}
             label="Nome completo"
@@ -133,7 +129,7 @@ export function Cadastro({ entrar }: { entrar: string }) {
             ajuda="Você vai precisar dela se esquecer a senha. Não use a própria senha."
             erro={errors.resposta?.message}
           />
-        </FormularioAcesso>
+        </Formulario>
       )}
       <p className="texto-suave">
         {!incerto && 'Já tem conta? '}

@@ -16,8 +16,8 @@ import {
   type Autorizacao,
   type Tentativa,
 } from '../api/comandos';
-import { FormularioAcesso } from '../components/FormularioAcesso';
-import { useFormularioAcesso } from '../components/use-formulario-acesso';
+import { Formulario } from '../../../shared/form/Formulario';
+import { useFormulario } from '../../../shared/form/use-formulario';
 import {
   emailRecuperacaoSchema,
   redefinirSchema,
@@ -128,7 +128,7 @@ function Identificar({
     resolver: zodResolver(emailRecuperacaoSchema),
     defaultValues: { email },
   });
-  const envio = useFormularioAcesso({
+  const envio = useFormulario({
     form,
     fields: ['email'],
     onStart,
@@ -139,7 +139,7 @@ function Identificar({
     },
   });
   return (
-    <FormularioAcesso {...envio} label="Continuar" busyLabel="Consultando…">
+    <Formulario {...envio} label="Continuar" busyLabel="Consultando…">
       <CampoTexto
         {...form.register('email')}
         label="E-mail cadastrado"
@@ -147,7 +147,7 @@ function Identificar({
         autoComplete="email"
         erro={form.formState.errors.email?.message}
       />
-    </FormularioAcesso>
+    </Formulario>
   );
 }
 
@@ -171,7 +171,7 @@ function Responder({
     defaultValues: { resposta: '' },
   });
   const prazoPassou = () => Date.parse(tentativa.expiraEm) <= Date.now();
-  const envio = useFormularioAcesso({
+  const envio = useFormulario({
     form,
     fields: ['resposta'],
     async send(dados, signal) {
@@ -205,7 +205,7 @@ function Responder({
   });
 
   return (
-    <FormularioAcesso
+    <Formulario
       {...envio}
       label="Verificar resposta"
       busyLabel="Verificando…"
@@ -222,7 +222,7 @@ function Responder({
         placeholder="Sua resposta"
         erro={form.formState.errors.resposta?.message}
       />
-    </FormularioAcesso>
+    </Formulario>
   );
 }
 
@@ -245,7 +245,7 @@ function Redefinir({
     defaultValues: { novaSenha: '', confirmacaoSenha: '' },
   });
   const errors = form.formState.errors;
-  const envio = useFormularioAcesso({
+  const envio = useFormulario({
     form,
     fields: ['novaSenha', 'confirmacaoSenha'],
     async send(dados, signal) {
@@ -284,7 +284,7 @@ function Redefinir({
   });
 
   return (
-    <FormularioAcesso
+    <Formulario
       {...envio}
       label="Salvar nova senha"
       busyLabel="Salvando…"
@@ -309,6 +309,6 @@ function Redefinir({
         autoComplete="new-password"
         erro={errors.confirmacaoSenha?.message}
       />
-    </FormularioAcesso>
+    </Formulario>
   );
 }

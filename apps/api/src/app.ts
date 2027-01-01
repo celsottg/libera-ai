@@ -15,6 +15,14 @@ import { BANCO_PRONTIDAO, SaudeController } from './http/saude.controller';
 import { LimitadorEmMemoria } from './infra/limitador-memoria';
 import { PreSessao } from './infra/pre-sessao';
 import { RelogioSistema } from './infra/relogio-sistema';
+import { criarPrisma } from './infra/prisma';
+import { CatalogoVigente } from './modules/credito/application/catalogo';
+import { SimulacaoCredito } from './modules/credito/application/simulacao';
+import {
+  comporCredito,
+  type OpcoesCredito,
+} from './modules/credito/composicao';
+import { CreditoController } from './modules/credito/http/credito.controller';
 
 import { CadastroIdentidade } from './modules/identidade/application/cadastro';
 import { ConsultasIdentidade } from './modules/identidade/application/consultas';
@@ -41,6 +49,7 @@ export interface OpcoesAplicacao {
   limitador?: Limitador;
   modulos?: Type<unknown>[];
   identidade?: OpcoesIdentidade;
+  credito?: OpcoesCredito;
 }
 
 export async function criarAplicacao({
@@ -50,6 +59,7 @@ export async function criarAplicacao({
   limitador = new LimitadorEmMemoria(relogio),
   modulos,
   identidade,
+  credito,
 }: OpcoesAplicacao) {
   const { origens, saltosProxy = 0 } = configuracao;
   if (!origens.length || origens.some((origem) => !origemValida(origem)))
@@ -60,78 +70,94 @@ export async function criarAplicacao({
     );
 
   const preSessao = new PreSessao(configuracao.segredoPreSessao, relogio);
-  const identidadeComposta = comporIdentidade(
-    configuracao,
-    relogio,
-    identidade,
-  );
-  const docsLocal = configuracao.docsLocal === true;
-  const app = await NestFactory.create<NestExpressApplication>(
-    {
-      module: AppModule,
-      imports: modulos,
-      controllers: [
-        ContextoController,
-        DocsController,
-        SaudeController,
-        IdentidadeController,
-      ],
-      providers: [
-        { provide: DOCS_LOCAL, useValue: docsLocal },
-        { provide: CadastroIdentidade, useValue: identidadeComposta.cadastro },
-        {
-          provide: ConsultasIdentidade,
-          useValue: identidadeComposta.consultas,
-        },
-        {
-          provide: RecuperacaoIdentidade,
-          useValue: identidadeComposta.recuperacao,
-        },
-        { provide: SessoesIdentidade, useValue: identidadeComposta.sessoes },
-        {
-          provide: 'BANCOS_IDENTIDADE',
-          useValue: { onModuleDestroy: identidadeComposta.encerrar },
-        },
-        {
-          provide: GuardaApi,
-          inject: [SessoesIdentidade],
-          useFactory: (sessoes: SessoesIdentidade) =>
-            new GuardaApi(
-              origens,
-              docsLocal,
-              preSessao,
-              sessoes,
-              limitador,
-              identidadeComposta.tentativas,
-            ),
-        },
-        { provide: PreSessao, useValue: preSessao },
-        {
-          provide: COOKIE_SEGURO,
-          useValue: origens.some((origem) => origem.startsWith('https://')),
-        },
-        { provide: BANCO_PRONTIDAO, useValue: banco ?? bancoNaoConfigurado },
-      ],
-    },
-    new AdaptadorHttp(),
-    { logger: false, bodyParser: false, abortOnError: false },
-  );
-  app.set('trust proxy', saltosProxy);
-  app.disable('x-powered-by');
-  app.setGlobalPrefix('api/v1', {
-    exclude: ['api/saude', 'api/docs', 'api/docs/{*recurso}'],
-  });
-  const guarda = app.get(GuardaApi);
+  const url = configuracao.bancoIdentidadeUrl;
+  const prisma =
+    url && (!identidade?.repositorio || !credito?.catalogo)
+      ? criarPrisma(url)
+      : undefined;
+  let encerramento: Promise<void> | undefined;
+  const encerrar = () => (encerramento ??= prisma?.$disconnect());
+
   try {
+    const identidadeComposta = comporIdentidade(
+      configuracao,
+      relogio,
+      prisma,
+      identidade,
+    );
+    const creditoComposto = comporCredito(prisma, relogio, credito);
+    const docsLocal = configuracao.docsLocal === true;
+    const app = await NestFactory.create<NestExpressApplication>(
+      {
+        module: AppModule,
+        imports: modulos,
+        controllers: [
+          ContextoController,
+          DocsController,
+          SaudeController,
+          IdentidadeController,
+          CreditoController,
+        ],
+        providers: [
+          { provide: DOCS_LOCAL, useValue: docsLocal },
+          {
+            provide: CadastroIdentidade,
+            useValue: identidadeComposta.cadastro,
+          },
+          {
+            provide: ConsultasIdentidade,
+            useValue: identidadeComposta.consultas,
+          },
+          {
+            provide: RecuperacaoIdentidade,
+            useValue: identidadeComposta.recuperacao,
+          },
+          { provide: SessoesIdentidade, useValue: identidadeComposta.sessoes },
+          { provide: CatalogoVigente, useValue: creditoComposto.catalogo },
+          { provide: SimulacaoCredito, useValue: creditoComposto.simulacao },
+          {
+            provide: 'PRISMA',
+            useValue: { onModuleDestroy: encerrar },
+          },
+          {
+            provide: GuardaApi,
+            inject: [SessoesIdentidade],
+            useFactory: (sessoes: SessoesIdentidade) =>
+              new GuardaApi(
+                origens,
+                docsLocal,
+                preSessao,
+                sessoes,
+                limitador,
+                identidadeComposta.tentativas,
+              ),
+          },
+          { provide: PreSessao, useValue: preSessao },
+          {
+            provide: COOKIE_SEGURO,
+            useValue: origens.some((origem) => origem.startsWith('https://')),
+          },
+          { provide: BANCO_PRONTIDAO, useValue: banco ?? bancoNaoConfigurado },
+        ],
+      },
+      new AdaptadorHttp(),
+      { logger: false, bodyParser: false, abortOnError: false },
+    );
+    app.set('trust proxy', saltosProxy);
+    app.disable('x-powered-by');
+    app.setGlobalPrefix('api/v1', {
+      exclude: ['api/saude', 'api/docs', 'api/docs/{*recurso}'],
+    });
+    const guarda = app.get(GuardaApi);
     guarda.conferirRotas(app.get(DiscoveryService));
     app.useGlobalFilters(new FiltroErros());
     app.useGlobalGuards(guarda);
     await app.init();
+    return app;
   } catch (erro) {
-    await identidadeComposta.encerrar();
+    await encerrar();
     throw erro;
   }
-  return app;
 }
 
 function origemValida(origem: string): boolean {

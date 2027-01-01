@@ -2,7 +2,7 @@
 
 Plataforma acadêmica de simulação, solicitação e análise de crédito desenvolvida como projeto de pós-graduação da FIAP.
 
-**Plano aprovado · v0.48.** Este documento descreve o comportamento aprovado para o MVP. O repositório inclui o monorepo, o cliente HTTP tipado, a API de Identidade, as verificações de qualidade e o ambiente Docker local. Use apenas contas, respostas e documentos fictícios.
+**Plano aprovado · v0.48.** Este documento descreve o comportamento aprovado para o MVP. O repositório inclui o monorepo, o cliente HTTP tipado, as APIs de Identidade e Crédito, as telas de acesso e simulação, as verificações de qualidade e o ambiente Docker local. Use apenas contas, respostas e documentos fictícios.
 
 ## Desenvolvimento local
 
@@ -78,7 +78,7 @@ Em outro terminal, execute `pnpm dev:web` e abra [localhost:5173](http://localho
 - `API_ORIGINS` é uma lista de origens HTTP ou HTTPS exatas, separadas por vírgula. O Docker local configura `127.0.0.1` e `localhost` na porta publicada. Para origens HTTPS, o cookie usa `Secure`.
 - `API_DOCS_LOCAL=true` abre a documentação e habilita consultas e escritas via Swagger. No modo padrão, `/api/docs`, o JSON, o YAML e os recursos da interface exigem sessão de analista e só permitem executar GET pelo Swagger.
 - `IDENTIDADE_SECRET` tem pelo menos 32 caracteres. Protege as sessões e as referências de recuperação. A sessão usa cookie HttpOnly sem expiração de navegador explícita e validade técnica de 30 dias, estendida nas renovações.
-- `API_DATABASE_URL` aponta para o PostgreSQL com a credencial `libera_api`. A pré-sessão e o Swagger local funcionam com a API avulsa. As operações que consultam identidade e a sonda precisam do banco.
+- `API_DATABASE_URL` aponta para o PostgreSQL com a credencial `libera_api`. A pré-sessão e o Swagger local funcionam com a API avulsa. As operações que consultam Identidade ou Crédito e a sonda precisam do banco.
 - `SUPABASE_URL` aponta para o gateway privado. `SUPABASE_SERVICE_ROLE_KEY` autoriza a API e as tarefas restritas a falar com o Auth. Mantenha ambas na configuração do servidor.
 - `API_TRUST_PROXY_HOPS` vale 0 por padrão. O Docker local configura um salto, e o nginx sobrescreve o endereço encaminhado com o endereço do cliente.
 
@@ -86,13 +86,15 @@ Consulte as [evidências da T05](docs/desenvolvimento/t05.md) e as [evidências 
 
 ### Interface web e acesso
 
-A web tem 15 rotas com guardas de visitante, cliente e analista. Ao abrir, consulta `GET /api/v1/contexto` antes de liberar a navegação. A T06 integra Entrar, Criar conta, Esqueci minha senha, Primeiro acesso e Sair à API de Identidade. As áreas de crédito, solicitações e fila têm conteúdo provisório. O contexto e as referências da recuperação ficam em memória.
+A web tem 15 rotas com guardas de visitante, cliente e analista. Ao abrir, consulta `GET /api/v1/contexto` antes de liberar a navegação. A T06 integra Entrar, Criar conta, Esqueci minha senha, Primeiro acesso e Sair à API de Identidade. A T07 integra Simular crédito e o cartão Crédito simulado da Nova solicitação. Minhas solicitações e a fila têm conteúdo provisório. O contexto e as referências da recuperação ficam em memória.
 
 Para percorrer os fluxos, suba a pilha com `pnpm dev:up` e abra [127.0.0.1:8080](http://127.0.0.1:8080). Crie uma conta de cliente com dados fictícios ou use o cliente da carga. Em Esqueci minha senha, informe o e-mail, responda à pergunta escolhida e defina a nova senha. Para experimentar o Primeiro acesso, entre com um dos analistas da carga que ainda tenha a pergunta pendente ou provisione outro com `pnpm identidade:provisionar-analista`. No celular, use Menu para localizar Sair nas áreas autenticadas. Durante o Primeiro acesso, Sair aparece diretamente no cabeçalho.
 
+Para experimentar a simulação, entre como cliente e abra **Simular crédito** pelo menu. Escolha **Crédito pessoal**, informe **R$ 30.000,00**, prazo de **24 meses** e uma finalidade fictícia, como “Reforma da cozinha”. Ao simular, veja 23 parcelas de R$ 1.412,20, a última de R$ 1.412,31 e o total de R$ 33.892,91. **Solicitar este crédito** leva o resumo à Nova solicitação. Recarregar essa página devolve à Simulação. A T08 completa o envio do pedido. Consulte as [evidências da T07](docs/desenvolvimento/t07.md).
+
 O código fica em `apps/web/src/app` para rotas e layouts, `apps/web/src/features` para os módulos de negócio e `apps/web/src/shared` para o cliente HTTP, a sessão e os componentes. O Vite carrega sob demanda os pacotes de visitante, cliente e analista. Consulte as [evidências da T04](docs/desenvolvimento/t04.md) e as [evidências da T06](docs/desenvolvimento/t06.md).
 
-Para executar o Playwright localmente, instale o Chromium com `pnpm --filter @libera-ai/web exec playwright install chromium` e rode `pnpm test:e2e`. Para usar um Chromium já instalado, informe seu executável em `CHROMIUM_PATH`. Os testes de tela e de navegador simulam respostas a partir dos exemplos OpenAPI. `pnpm test:acceptance` também usa o Chromium para percorrer a jornada de acesso contra a pilha real que o próprio aceite inicia.
+Para executar o Playwright localmente, instale o Chromium com `pnpm --filter @libera-ai/web exec playwright install chromium` e rode `pnpm test:e2e`. Para usar um Chromium já instalado, informe seu executável em `CHROMIUM_PATH`. Os testes de tela e de navegador simulam respostas a partir dos exemplos OpenAPI. `pnpm test:acceptance` também usa o Chromium para percorrer a jornada de acesso e simulação contra a pilha real que o próprio aceite inicia.
 
 | Comando                    | O que executa                                                                    |
 | -------------------------- | -------------------------------------------------------------------------------- |
