@@ -29,6 +29,7 @@ export type ApiFailure = {
   mensagem: string;
   erros?: readonly FieldError[];
   retryAfter?: number | null;
+  novaSimulacao?: unknown;
 };
 
 export class ApiError extends Error {
@@ -37,6 +38,7 @@ export class ApiError extends Error {
   readonly codigo;
   readonly erros;
   readonly retryAfter;
+  readonly novaSimulacao;
 
   constructor(failure: ApiFailure) {
     super(failure.mensagem);
@@ -46,6 +48,7 @@ export class ApiError extends Error {
     this.codigo = failure.codigo;
     this.erros = failure.erros ?? [];
     this.retryAfter = failure.retryAfter ?? null;
+    this.novaSimulacao = failure.novaSimulacao;
   }
 
   get mensagem() {
@@ -141,6 +144,10 @@ export function httpError(
       ? {
           codigo: body.codigo,
           mensagem: body.mensagem,
+          novaSimulacao:
+            status === 409 && body.codigo === 'CATALOGO_ALTERADO'
+              ? body.novaSimulacao
+              : undefined,
           erros: Array.isArray(body.erros)
             ? body.erros.filter(isFieldError)
             : [],

@@ -122,12 +122,17 @@ test('falha ao sair devolve foco ao botão depois de liberar', async ({
       json: resposta('delete', '500', 'ERRO_INTERNO'),
     }),
   );
+  await page.route('**/api/v1/minhas-solicitacoes*', (route) =>
+    route.fulfill({ json: { itens: [], pagina: 1, tamanho: 20, total: 0 } }),
+  );
   await page.goto('/minhas-solicitacoes');
   if (info.project.name === 'mobile')
     await page.getByRole('button', { name: 'Menu' }).click();
   const sair = page.getByRole('button', { name: 'Sair' });
   await sair.click();
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Não foi possível sair' }),
+  ).toBeVisible();
   await expect(sair).toBeEnabled();
   await expect(sair).toBeFocused();
 });

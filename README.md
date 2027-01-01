@@ -2,7 +2,7 @@
 
 Plataforma acadêmica de simulação, solicitação e análise de crédito desenvolvida como projeto de pós-graduação da FIAP.
 
-**Plano aprovado · v0.48.** Este documento descreve o comportamento aprovado para o MVP. O repositório inclui o monorepo, o cliente HTTP tipado, as APIs de Identidade e Crédito, as telas de acesso e simulação, as verificações de qualidade e o ambiente Docker local. Use apenas contas, respostas e documentos fictícios.
+**Plano aprovado · v0.48.** Este documento descreve o comportamento aprovado para o MVP. O repositório inclui o monorepo, o cliente HTTP tipado, as APIs de Identidade, Crédito e Solicitações, as telas de acesso, simulação, envio e acompanhamento, as verificações de qualidade e o ambiente Docker local. Use apenas contas, respostas e documentos fictícios.
 
 ## Desenvolvimento local
 
@@ -77,24 +77,27 @@ Em outro terminal, execute `pnpm dev:web` e abra [localhost:5173](http://localho
 - `PRE_SESSAO_SECRET` tem pelo menos 32 caracteres. A pré-sessão anônima vale 12 horas a partir da emissão.
 - `API_ORIGINS` é uma lista de origens HTTP ou HTTPS exatas, separadas por vírgula. O Docker local configura `127.0.0.1` e `localhost` na porta publicada. Para origens HTTPS, o cookie usa `Secure`.
 - `API_DOCS_LOCAL=true` abre a documentação e habilita consultas e escritas via Swagger. No modo padrão, `/api/docs`, o JSON, o YAML e os recursos da interface exigem sessão de analista e só permitem executar GET pelo Swagger.
-- `IDENTIDADE_SECRET` tem pelo menos 32 caracteres. Protege as sessões e as referências de recuperação. A sessão usa cookie HttpOnly sem expiração de navegador explícita e validade técnica de 30 dias, estendida nas renovações.
-- `API_DATABASE_URL` aponta para o PostgreSQL com a credencial `libera_api`. A pré-sessão e o Swagger local funcionam com a API avulsa. As operações que consultam Identidade ou Crédito e a sonda precisam do banco.
-- `SUPABASE_URL` aponta para o gateway privado. `SUPABASE_SERVICE_ROLE_KEY` autoriza a API e as tarefas restritas a falar com o Auth. Mantenha ambas na configuração do servidor.
+- `IDENTIDADE_SECRET` tem pelo menos 32 caracteres. Protege as sessões, as referências de recuperação e as referências temporárias de arquivo. A sessão usa cookie HttpOnly sem expiração de navegador explícita e validade técnica de 30 dias, estendida nas renovações.
+- `API_DATABASE_URL` aponta para o PostgreSQL com a credencial `libera_api`. A pré-sessão e o Swagger local funcionam com a API avulsa. As operações que consultam Identidade, Crédito ou Solicitações e a sonda precisam do banco.
+- `SUPABASE_URL` aponta para o gateway privado. `SUPABASE_SERVICE_ROLE_KEY` autoriza a API e as tarefas restritas a usar Auth e Storage. Mantenha ambas na configuração do servidor.
+- `API_REFERENCIA_ARQUIVO_VALIDADE_MS` é opcional e vale 1800000 por padrão, ou 30 minutos. Informe um inteiro positivo de até 2147483647 no terminal da API ou antes de `pnpm dev:up`.
 - `API_TRUST_PROXY_HOPS` vale 0 por padrão. O Docker local configura um salto, e o nginx sobrescreve o endereço encaminhado com o endereço do cliente.
 
 Consulte as [evidências da T05](docs/desenvolvimento/t05.md) e as [evidências da T03](docs/desenvolvimento/t03.md).
 
 ### Interface web e acesso
 
-A web tem 15 rotas com guardas de visitante, cliente e analista. Ao abrir, consulta `GET /api/v1/contexto` antes de liberar a navegação. A T06 integra Entrar, Criar conta, Esqueci minha senha, Primeiro acesso e Sair à API de Identidade. A T07 integra Simular crédito e o cartão Crédito simulado da Nova solicitação. Minhas solicitações e a fila têm conteúdo provisório. O contexto e as referências da recuperação ficam em memória.
+A web tem 15 rotas com guardas de visitante, cliente e analista. Ao abrir, consulta `GET /api/v1/contexto` antes de liberar a navegação. A T06 integra Entrar, Criar conta, Esqueci minha senha, Primeiro acesso e Sair à API de Identidade. A T07 integra Simular crédito. A T08 acrescenta o envio de solicitações e o acompanhamento do titular em Minhas solicitações, Resumo e Documentos. A fila do analista é tratada na T09. O contexto e as referências da recuperação ficam em memória.
 
 Para percorrer os fluxos, suba a pilha com `pnpm dev:up` e abra [127.0.0.1:8080](http://127.0.0.1:8080). Crie uma conta de cliente com dados fictícios ou use o cliente da carga. Em Esqueci minha senha, informe o e-mail, responda à pergunta escolhida e defina a nova senha. Para experimentar o Primeiro acesso, entre com um dos analistas da carga que ainda tenha a pergunta pendente ou provisione outro com `pnpm identidade:provisionar-analista`. No celular, use Menu para localizar Sair nas áreas autenticadas. Durante o Primeiro acesso, Sair aparece diretamente no cabeçalho.
 
-Para experimentar a simulação, entre como cliente e abra **Simular crédito** pelo menu. Escolha **Crédito pessoal**, informe **R$ 30.000,00**, prazo de **24 meses** e uma finalidade fictícia, como “Reforma da cozinha”. Ao simular, veja 23 parcelas de R$ 1.412,20, a última de R$ 1.412,31 e o total de R$ 33.892,91. **Solicitar este crédito** leva o resumo à Nova solicitação. Recarregar essa página devolve à Simulação. A T08 completa o envio do pedido. Consulte as [evidências da T07](docs/desenvolvimento/t07.md).
+Para experimentar a simulação, entre como cliente e abra **Simular crédito** pelo menu. Escolha **Crédito pessoal**, informe **R$ 30.000,00**, prazo de **24 meses** e uma finalidade fictícia, como “Reforma da cozinha”. Ao simular, veja 23 parcelas de R$ 1.412,20, a última de R$ 1.412,31 e o total de R$ 33.892,91. **Solicitar este crédito** leva o resumo à Nova solicitação. Recarregar essa página devolve à Simulação. Consulte as [evidências da T07](docs/desenvolvimento/t07.md).
+
+Para registrar um pedido, abra **Solicitar este crédito**, informe uma renda líquida fictícia e continue. Escolha o tipo de documento em cada cartão e selecione dois arquivos fictícios, um de identidade e um de renda. Para criar arquivos de exemplo, exporte duas páginas com os textos “Identidade fictícia” e “Renda fictícia”, cada uma em seu próprio PDF. Confira as parcelas, a última parcela e o total na Revisão e clique em **Enviar solicitação**. O Resumo mostra o protocolo. Em **Seus dados**, use **Mostrar** e **Ocultar**. Em **Documentos**, use **Abrir**. O pedido também aparece em **Minhas solicitações**. [Implementação e evidências da T08](docs/desenvolvimento/t08.md)
 
 O código fica em `apps/web/src/app` para rotas e layouts, `apps/web/src/features` para os módulos de negócio e `apps/web/src/shared` para o cliente HTTP, a sessão e os componentes. O Vite carrega sob demanda os pacotes de visitante, cliente e analista. Consulte as [evidências da T04](docs/desenvolvimento/t04.md) e as [evidências da T06](docs/desenvolvimento/t06.md).
 
-Para executar o Playwright localmente, instale o Chromium com `pnpm --filter @libera-ai/web exec playwright install chromium` e rode `pnpm test:e2e`. Para usar um Chromium já instalado, informe seu executável em `CHROMIUM_PATH`. Os testes de tela e de navegador simulam respostas a partir dos exemplos OpenAPI. `pnpm test:acceptance` também usa o Chromium para percorrer a jornada de acesso e simulação contra a pilha real que o próprio aceite inicia.
+Para executar o Playwright localmente, instale o Chromium com `pnpm --filter @libera-ai/web exec playwright install chromium` e rode `pnpm test:e2e`. Para usar um Chromium já instalado, informe seu executável em `CHROMIUM_PATH`. Os testes de tela e de navegador simulam respostas a partir dos exemplos OpenAPI. `pnpm test:acceptance` também usa o Chromium para percorrer a jornada de acesso, simulação, envio e acompanhamento contra a pilha real que o próprio aceite inicia.
 
 | Comando                    | O que executa                                                                    |
 | -------------------------- | -------------------------------------------------------------------------------- |
@@ -455,9 +458,9 @@ Ao ultrapassar qualquer limite aplicável, a API responderá com HTTP 429 e info
 
 ### Envio de comprovantes
 
-Cada requisição transportará um arquivo PDF, JPG/JPEG ou PNG de até **5.000.000 bytes**. O proxy aceitará até 6.000.000 bytes por requisição na rota de upload para acomodar os campos do formulário. Cada item aceitará até três arquivos por versão. A confirmação do conjunto não consumirá a cota de uploads.
+Cada requisição transporta um arquivo PDF, JPG/JPEG ou PNG de até **5.000.000 bytes**. O proxy aceita até 6.000.000 bytes por requisição na rota de upload. Cada item aceita até três arquivos por versão. A confirmação do conjunto não consome a cota de uploads. A referência temporária vale 30 minutos por padrão. A API verifica temporários ao iniciar e a cada 30 minutos e remove somente objetos sem vínculo e fora do prazo de retenção.
 
-Se um arquivo falhar, o cliente poderá reenviar apenas esse arquivo. O responsável verá cada item confirmado imediatamente. Enquanto faltar outro item, a solicitação continuará em **Pendente Documentação**.
+Se um arquivo falhar, o cliente pode reenviar apenas esse arquivo. Na entrega de pendências, prevista na T11, o responsável verá cada item confirmado imediatamente. Enquanto faltar outro item, a solicitação continuará em **Pendente Documentação**.
 
 ## Swagger e acesso da banca
 

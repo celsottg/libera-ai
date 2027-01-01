@@ -223,6 +223,18 @@ export type RouteDecision =
   | { kind: 'redirect'; to: string }
   | { kind: 'not-found' | 'access-denied' };
 
+function resumoDoTitular(
+  path: string,
+  route: AppRoute | undefined,
+  profile: Perfil,
+) {
+  if (
+    profile === 'CLIENTE' &&
+    (route?.id === 'decisao' || route?.id === 'auditoria')
+  )
+    return path.replace(/\/(decisao|auditoria)\/?$/, '');
+}
+
 export function decideRoute(
   path: string,
   search: string,
@@ -238,13 +250,21 @@ export function decideRoute(
     return { kind: 'redirect', to: loginPath(path + search) };
   if (usuario && route.area === 'visitante') {
     const target = route.id === 'entrar' ? readReturn(search) : undefined;
-    const destination = target && findRoute(target.split('?')[0] ?? '');
+    const targetPath = target?.split('?')[0] ?? '';
+    const destination = target ? findRoute(targetPath) : undefined;
+    const resumo = resumoDoTitular(targetPath, destination, profile);
+    if (resumo) return { kind: 'redirect', to: resumo };
     const allowed =
       destination &&
       destination.id !== 'primeiro' &&
       canOpen(destination, profile);
-    return { kind: 'redirect', to: allowed ? target : initialPath(profile) };
+    return {
+      kind: 'redirect',
+      to: target && allowed ? target : initialPath(profile),
+    };
   }
+  const resumo = resumoDoTitular(path, route, profile);
+  if (resumo) return { kind: 'redirect', to: resumo };
   if (!canOpen(route, profile)) return { kind: 'access-denied' };
   if (route.id === 'primeiro' && !usuario?.configurarPergunta)
     return { kind: 'redirect', to: initialPath(profile) };

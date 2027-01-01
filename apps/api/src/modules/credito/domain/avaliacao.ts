@@ -25,7 +25,13 @@ export function avaliarCondicoesCredito(termos: Termos, rendaCentavos: number) {
     parcelasCentavos,
     maiorParcelaCentavos,
     totalCentavos,
-    excedeLimite:
-      BigInt(maiorParcelaCentavos) * 100n > BigInt(rendaCentavos) * 30n,
+    excedeLimite: excedeComprometimento(maiorParcelaCentavos, rendaCentavos),
   };
+}
+
+export function excedeComprometimento(
+  maiorParcelaCentavos: number,
+  rendaCentavos: number,
+) {
+  return BigInt(maiorParcelaCentavos) * 100n > BigInt(rendaCentavos) * 30n;
 }

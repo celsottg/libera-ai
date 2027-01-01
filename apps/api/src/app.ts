@@ -35,7 +35,20 @@ import {
 } from './modules/identidade/composicao';
 import { IdentidadeController } from './modules/identidade/http/identidade.controller';
 
-export interface ConfiguracaoApi extends ConfiguracaoIdentidade {
+import { AcessosPedido } from './modules/solicitacoes/application/acessos';
+import { Acompanhamento } from './modules/solicitacoes/application/acompanhamento';
+import { EnviarArquivo } from './modules/solicitacoes/application/enviar-arquivo';
+import { LimpezaTemporarios } from './modules/solicitacoes/application/limpeza';
+import { RegistroSolicitacao } from './modules/solicitacoes/application/registro';
+import {
+  comporSolicitacoes,
+  type ConfiguracaoSolicitacoes,
+  type OpcoesSolicitacoes,
+} from './modules/solicitacoes/composicao';
+import { SolicitacoesController } from './modules/solicitacoes/http/solicitacoes.controller';
+
+export interface ConfiguracaoApi
+  extends ConfiguracaoIdentidade, ConfiguracaoSolicitacoes {
   segredoPreSessao: string;
   origens: readonly string[];
   docsLocal?: boolean;
@@ -50,6 +63,7 @@ export interface OpcoesAplicacao {
   modulos?: Type<unknown>[];
   identidade?: OpcoesIdentidade;
   credito?: OpcoesCredito;
+  solicitacoes?: OpcoesSolicitacoes;
 }
 
 export async function criarAplicacao({
@@ -60,6 +74,7 @@ export async function criarAplicacao({
   modulos,
   identidade,
   credito,
+  solicitacoes,
 }: OpcoesAplicacao) {
   const { origens, saltosProxy = 0 } = configuracao;
   if (!origens.length || origens.some((origem) => !origemValida(origem)))
@@ -72,7 +87,12 @@ export async function criarAplicacao({
   const preSessao = new PreSessao(configuracao.segredoPreSessao, relogio);
   const url = configuracao.bancoIdentidadeUrl;
   const prisma =
-    url && (!identidade?.repositorio || !credito?.catalogo)
+    url &&
+    (!identidade?.repositorio ||
+      !credito?.catalogo ||
+      !solicitacoes?.registro ||
+      !solicitacoes?.consultas ||
+      !solicitacoes?.acessos)
       ? criarPrisma(url)
       : undefined;
   let encerramento: Promise<void> | undefined;
@@ -86,6 +106,14 @@ export async function criarAplicacao({
       identidade,
     );
     const creditoComposto = comporCredito(prisma, relogio, credito);
+    const solicitacoesCompostas = comporSolicitacoes(
+      configuracao,
+      prisma,
+      relogio,
+      (entrada, instante) =>
+        creditoComposto.simulacao.conferirCondicoesDoEnvio(entrada, instante),
+      solicitacoes,
+    );
     const docsLocal = configuracao.docsLocal === true;
     const app = await NestFactory.create<NestExpressApplication>(
       {
@@ -97,6 +125,7 @@ export async function criarAplicacao({
           SaudeController,
           IdentidadeController,
           CreditoController,
+          SolicitacoesController,
         ],
         providers: [
           { provide: DOCS_LOCAL, useValue: docsLocal },
@@ -115,6 +144,24 @@ export async function criarAplicacao({
           { provide: SessoesIdentidade, useValue: identidadeComposta.sessoes },
           { provide: CatalogoVigente, useValue: creditoComposto.catalogo },
           { provide: SimulacaoCredito, useValue: creditoComposto.simulacao },
+          { provide: EnviarArquivo, useValue: solicitacoesCompostas.envio },
+          {
+            provide: RegistroSolicitacao,
+            useValue: solicitacoesCompostas.registro,
+          },
+          {
+            provide: Acompanhamento,
+            useValue: solicitacoesCompostas.acompanhamento,
+          },
+          { provide: AcessosPedido, useValue: solicitacoesCompostas.acessos },
+          {
+            provide: LimpezaTemporarios,
+            useValue: solicitacoesCompostas.limpeza,
+          },
+          {
+            provide: 'CICLO_LIMPEZA',
+            useValue: solicitacoesCompostas.cicloLimpeza,
+          },
           {
             provide: 'PRISMA',
             useValue: { onModuleDestroy: encerrar },

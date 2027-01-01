@@ -97,7 +97,9 @@ export class GuardaApi implements CanActivate {
       Number(requisicao.headers['content-length']) > 0 ||
       requisicao.headers['transfer-encoding'] !== undefined;
 
-    if (escrita && tipo !== 'ignorar' && temCorpo && !requisicao.is(tipo))
+    const tipoInvalido =
+      escrita && tipo !== 'ignorar' && temCorpo && !requisicao.is(tipo);
+    if (tipoInvalido && !politica.limitePorCliente)
       throw new ErroApi('TIPO_NAO_ACEITO');
 
     const protegida =
@@ -129,6 +131,20 @@ export class GuardaApi implements CanActivate {
     if (acesso === 'cliente') identificarAtor(requisicao, 'CLIENTE');
     if (acesso === 'analista') identificarAtor(requisicao, 'ANALISTA');
 
+    if (politica.limitePorCliente) {
+      const chave = JSON.stringify([
+        politica.operacao,
+        'cliente',
+        identificarAtor(requisicao, 'CLIENTE').id.toString(),
+      ]);
+      const espera = this.limitador.consumir(chave, politica.limitePorCliente);
+      if (espera !== undefined) {
+        resposta.set('Retry-After', String(Math.max(1, Math.ceil(espera))));
+        throw new ErroApi('LIMITE_ENVIOS');
+      }
+      if (tipoInvalido) throw new ErroApi('TIPO_NAO_ACEITO');
+    }
+
     if (politica.cadastro)
       this.tentativas.contarCadastro(origemDaRequisicao(requisicao));
     if (politica.limite) {
@@ -155,9 +171,8 @@ export class GuardaApi implements CanActivate {
       const corpo: unknown = requisicao.body;
       if (corpo === undefined) requisicao.body = {};
       else if (
-        corpo === null ||
-        typeof corpo !== 'object' ||
-        Array.isArray(corpo)
+        !politica.validarCorpoNaOperacao &&
+        (corpo === null || typeof corpo !== 'object' || Array.isArray(corpo))
       )
         throw new ErroApi(
           politica.operacao === 'ID10'

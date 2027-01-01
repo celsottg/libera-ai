@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from 'react';
+import { ApiError, isCancellation } from '../../../shared/api/error';
+import { useApiRequest } from '../../../shared/api/use-api';
+import { formatarCentavos } from '../../../shared/lib/centavos';
+import { formatarCpf } from '../../../shared/lib/cpf';
+import { CampoProtegido } from '../../../shared/ui/CampoProtegido';
+import { FalhaApi } from '../../../shared/ui/FalhaApi';
+import { revelarCampo } from '../api/solicitacoes';
+import type { Campo, DetalheTitular } from '../model/respostas';
+
+export function DadosProtegidos({
+  pedido,
+  reler,
+}: {
+  pedido: DetalheTitular;
+  reler: () => void;
+}) {
+  const request = useApiRequest();
+  const [revelado, setRevelado] = useState<{ campo: Campo; valor: string }>();
+  const [ocupado, setOcupado] = useState<Campo>();
+  const [falha, setFalha] = useState<unknown>();
+  const chamada = useRef<AbortController>(null);
+  useEffect(() => () => chamada.current?.abort(), []);
+
+  async function alternar(campo: Campo) {
+    if (chamada.current) return;
+    setFalha(undefined);
+    setRevelado(undefined);
+    if (revelado?.campo === campo) return;
+    const operacao = new AbortController();
+    chamada.current = operacao;
+    setOcupado(campo);
+    try {
+      const resposta = await revelarCampo(
+        request,
+        pedido.id,
+        campo,
+        operacao.signal,
+      );
+      operacao.signal.throwIfAborted();
+      setRevelado({
+        campo,
+        valor:
+          resposta.campo === 'CPF'
+            ? formatarCpf(resposta.cpf)
+            : formatarCentavos(resposta.valorCentavos),
+      });
+    } catch (erro) {
+      if (operacao.signal.aborted || isCancellation(erro)) return;
+      if (
+        erro instanceof ApiError &&
+        erro.status === 409 &&
+        erro.codigo === 'SEM_RENDA_COMPROVADA'
+      )
+        reler();
+      else setFalha(erro);
+    } finally {
+      chamada.current = null;
+      if (!operacao.signal.aborted) setOcupado(undefined);
+    }
+  }
+
+  const campos = [
+    { chave: 'CPF', rotulo: 'CPF', mascara: pedido.cpfMascarado },
+    {
+      chave: 'RENDA_DECLARADA',
+      rotulo: 'Renda declarada',
+      mascara: pedido.rendaDeclaradaMascarada,
+    },
+    {
+      chave: 'RENDA_COMPROVADA',
+      rotulo: 'Renda comprovada',
+      mascara: pedido.rendaComprovadaMascarada,
+    },
+  ] as const;
+  return (
+    <section className="cartao">
+      <h2>Seus dados</h2>
+      <dl className="grupo-pedido">
+        {campos.map(
+          ({ chave, rotulo, mascara }) =>
+            mascara && (
+              <CampoProtegido
+                key={chave}
+                rotulo={rotulo}
+                mascara={mascara}
+                valor={revelado?.campo === chave ? revelado.valor : undefined}
+                ocupado={ocupado === chave}
+                desabilitado={ocupado !== undefined}
+                alternar={() => void alternar(chave)}
+              />
+            ),
+        )}
+      </dl>
+      <FalhaApi erro={falha} />
+    </section>
+  );
+}

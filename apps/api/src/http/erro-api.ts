@@ -31,7 +31,7 @@ const errosPublicos = {
   CSRF_INVALIDO: [403, 'Atualize o contexto do navegador.'],
   ACESSO_NEGADO: [403, 'Você não tem permissão para esta operação.'],
   NAO_ENCONTRADO: [404, 'Recurso não encontrado.'],
-  ESTADO_INVALIDO: [409, 'A operação não é permitida no estado atual.'],
+  ESTADO_INVALIDO: [409, 'A ação não está disponível no estado atual.'],
   VERSAO_DESATUALIZADA: [
     409,
     'A solicitação mudou. Atualize os dados antes de continuar.',
@@ -40,6 +40,13 @@ const errosPublicos = {
   TIPO_NAO_ACEITO: [415, 'Formato não aceito.'],
   CAMPO_INVALIDO: [422, 'Revise os dados informados.'],
   MODALIDADE_INDISPONIVEL: [422, 'Selecione uma modalidade disponível.'],
+  LIMITE_ENVIOS: [429, 'Aguarde antes de tentar novamente.'],
+  CONTEUDO_INVALIDO: [422, 'Verifique o conteúdo do arquivo.'],
+  CHAVE_REUTILIZADA: [409, 'A chave já identifica outro conteúdo.'],
+  CATALOGO_ALTERADO: [409, 'Revise e confirme as novas condições.'],
+  REFERENCIA_EXPIRADA: [409, 'Reenvie o arquivo temporário vencido.'],
+  EVIDENCIA_INVALIDA: [422, 'Confira as versões de documento selecionadas.'],
+  SEM_RENDA_COMPROVADA: [409, 'Não há renda comprovada disponível.'],
   LIMITE_TENTATIVAS: [429, 'Aguarde antes de tentar novamente.'],
   ERRO_INTERNO: [500, 'Não foi possível concluir a operação.'],
   SERVICO_INDISPONIVEL: [503, 'Serviço temporariamente indisponível.'],
@@ -53,6 +60,7 @@ export class ErroApi extends Error {
   constructor(
     readonly codigo: CodigoErro,
     readonly erros?: readonly ErroCampo[],
+    readonly novaSimulacao?: object,
   ) {
     const [status, mensagem] = errosPublicos[codigo];
     super(mensagem);
@@ -64,6 +72,7 @@ export class ErroApi extends Error {
       codigo: this.codigo,
       mensagem: this.message,
       ...(this.erros?.length ? { erros: this.erros } : {}),
+      ...(this.novaSimulacao ? { novaSimulacao: this.novaSimulacao } : {}),
     };
   }
 }

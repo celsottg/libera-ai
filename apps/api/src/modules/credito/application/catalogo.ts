@@ -33,12 +33,11 @@ export class CatalogoVigente {
     return { itens, simulacaoDisponivel: itens.length > 0 };
   }
 
-  async buscarModalidadeVigente(modalidade: Modalidade) {
-    return (await this.ler()).get(modalidade);
+  async buscarModalidadeVigente(modalidade: Modalidade, instante?: number) {
+    return (await this.ler(instante)).get(modalidade);
   }
 
-  private async ler() {
-    const instante = this.relogio.agora();
+  private async ler(instante = this.relogio.agora()) {
     const versoes = await this.lerVersoes();
     return modalidadesVigentes(versoes, instante);
   }
