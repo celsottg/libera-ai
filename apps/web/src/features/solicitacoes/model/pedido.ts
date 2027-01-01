@@ -33,12 +33,23 @@ const acoesTitular = {
   CANCELADA: [],
 } as const satisfies Record<Status, readonly string[]>;
 
+const acoesResponsavel = {
+  SOLICITADA: ['transferir'],
+  EM_ANALISE: ['transferir'],
+  PENDENTE_DOCUMENTACAO: ['transferir'],
+  APROVADA: ['transferir'],
+  REPROVADA: [],
+  CONTRATADA: [],
+  CANCELADA: [],
+} as const satisfies Record<Status, readonly string[]>;
+
 export function acoesDoPedido(
   visao: Visao,
   status: Status,
   vencida: boolean,
 ): readonly string[] {
-  if (visao !== 'TITULAR' || (status === 'APROVADA' && vencida)) return [];
+  if (visao === 'RESPONSAVEL') return acoesResponsavel[status];
+  if (status === 'APROVADA' && vencida) return [];
   return acoesTitular[status];
 }
 

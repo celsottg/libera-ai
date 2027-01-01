@@ -1,5 +1,12 @@
 import { QueryClient } from '@tanstack/react-query';
 import { ApiError } from './error';
+import { queryKeys } from './keys';
+
+export function descartarPedido(cache: QueryClient, id: string) {
+  const queryKey = queryKeys.solicitacao(id);
+  void cache.cancelQueries({ queryKey });
+  cache.removeQueries({ queryKey });
+}
 
 export function createQueryClient() {
   return new QueryClient({

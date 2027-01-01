@@ -44,20 +44,28 @@ const routes = [
 for (const [profile, context] of Object.entries(contexts)) {
   for (const [path, title, allowed] of routes) {
     test(`${profile} em ${path}`, async ({ page }) => {
+      const detalhes =
+        openapi.paths['/solicitacoes/{id}'].get.responses['200'].content[
+          'application/json'
+        ].examples;
       await page.route('**/api/v1/contexto', (route) =>
         route.fulfill({ json: context }),
       );
       await page.route('**/api/v1/solicitacoes/123', (route) =>
         route.fulfill({
           json: {
-            ...openapi.paths['/solicitacoes/{id}'].get.responses['200'].content[
-              'application/json'
-            ].examples.titular.value,
+            ...detalhes[profile === 'analista' ? 'responsavel' : 'titular']
+              .value,
             id: '123',
           },
         }),
       );
       await page.route('**/api/v1/minhas-solicitacoes*', (route) =>
+        route.fulfill({
+          json: { itens: [], pagina: 1, tamanho: 20, total: 0 },
+        }),
+      );
+      await page.route(/\/api\/v1\/solicitacoes(?:\?.*)?$/, (route) =>
         route.fulfill({
           json: { itens: [], pagina: 1, tamanho: 20, total: 0 },
         }),
@@ -110,14 +118,12 @@ for (const [profile, context] of Object.entries(contexts)) {
           page.getByRole('heading', { name: 'Simular crédito', level: 1 }),
         ).toBeVisible();
       } else {
+        const detalhe =
+          path === '/solicitacoes/123' ||
+          path === '/solicitacoes/123/documentos';
         await expect(
           page.getByRole('heading', {
-            name:
-              path === '/solicitacoes/123'
-                ? profile === 'cliente'
-                  ? 'Resumo'
-                  : 'Análise'
-                : title,
+            name: detalhe ? 'Solicitação #123' : title,
             level: 1,
           }),
         ).toBeVisible();

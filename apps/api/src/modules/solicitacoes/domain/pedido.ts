@@ -1,11 +1,14 @@
-export type StatusPedido =
-  | 'SOLICITADA'
-  | 'EM_ANALISE'
-  | 'PENDENTE_DOCUMENTACAO'
-  | 'APROVADA'
-  | 'REPROVADA'
-  | 'CONTRATADA'
-  | 'CANCELADA';
+export const statusDoPedido = [
+  'SOLICITADA',
+  'EM_ANALISE',
+  'PENDENTE_DOCUMENTACAO',
+  'APROVADA',
+  'REPROVADA',
+  'CONTRATADA',
+  'CANCELADA',
+] as const;
+
+export type StatusPedido = (typeof statusDoPedido)[number];
 
 export interface AtorPedido {
   id: string;
@@ -21,10 +24,11 @@ export function propostaVencida(
 }
 
 export function conversaAberta(status: StatusPedido, vencida: boolean) {
+  return !vencida && !pedidoEncerrado(status);
+}
+
+export function pedidoEncerrado(status: StatusPedido) {
   return (
-    !vencida &&
-    status !== 'REPROVADA' &&
-    status !== 'CONTRATADA' &&
-    status !== 'CANCELADA'
+    status === 'REPROVADA' || status === 'CONTRATADA' || status === 'CANCELADA'
   );
 }

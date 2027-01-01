@@ -32,6 +32,7 @@ const errosPublicos = {
   ACESSO_NEGADO: [403, 'Você não tem permissão para esta operação.'],
   NAO_ENCONTRADO: [404, 'Recurso não encontrado.'],
   ESTADO_INVALIDO: [409, 'A ação não está disponível no estado atual.'],
+  RESPONSAVEL_DEFINIDO: [409, 'Este pedido já foi atribuído.'],
   VERSAO_DESATUALIZADA: [
     409,
     'A solicitação mudou. Atualize os dados antes de continuar.',
@@ -39,6 +40,8 @@ const errosPublicos = {
   ARQUIVO_GRANDE: [413, 'O arquivo excede o limite de tamanho.'],
   TIPO_NAO_ACEITO: [415, 'Formato não aceito.'],
   CAMPO_INVALIDO: [422, 'Revise os dados informados.'],
+  DESTINO_INATIVO: [422, 'Selecione um analista ativo.'],
+  FAIXA_INVALIDA: [422, 'O valor mínimo não pode superar o máximo.'],
   MODALIDADE_INDISPONIVEL: [422, 'Selecione uma modalidade disponível.'],
   LIMITE_ENVIOS: [429, 'Aguarde antes de tentar novamente.'],
   CONTEUDO_INVALIDO: [422, 'Verifique o conteúdo do arquivo.'],

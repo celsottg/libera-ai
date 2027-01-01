@@ -151,6 +151,7 @@ export async function verificarJornadaWebT08(port) {
     );
     await outro.goto(endereco);
     await expect(outro.getByText('Pedido não encontrado')).toBeVisible();
+    return endereco;
   } catch (erro) {
     throw new Error(`Jornada real T08 falhou no passo: ${passo}.`, {
       cause: erro,

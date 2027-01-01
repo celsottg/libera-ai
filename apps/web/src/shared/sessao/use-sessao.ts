@@ -18,6 +18,7 @@ import {
   isUncertainWrite,
 } from '../api/error';
 import { queryKeys, type ApiQueryKey } from '../api/keys';
+import { descartarPedido } from '../api/query-client';
 import {
   lerLogin,
   obterContexto,
@@ -38,7 +39,11 @@ type Notice = {
   message: string;
 } & ({ variant: 'warning'; csrfVersion: number } | { variant: 'error' });
 
-type AccessDenied = { key: string; account: string | null };
+type AccessDenied = {
+  key: string;
+  account: string | null;
+  tipo: 'pedido' | 'pagina';
+};
 type ActiveRead = { data: Contexto | undefined };
 type Departure = { completion?: Promise<unknown> };
 export type LoginNotice = 'Conta criada' | 'Senha redefinida';
@@ -106,7 +111,9 @@ export function useSessao({
       setLogoutFromKey(undefined);
     if (arrival && arrival.fromKey !== location.key && arrival.to !== address)
       setArrival(undefined);
-  }, [address, arrival, location, logoutFromKey]);
+    if (accessDenied && accessDenied.key !== location.key)
+      setAccessDenied(undefined);
+  }, [accessDenied, address, arrival, location, logoutFromKey]);
 
   const context = useQuery({
     queryKey: contextFilter.queryKey,
@@ -186,7 +193,13 @@ export function useSessao({
     (failure: ApiError, sent: FailedRequest) => {
       const { key, pathname, search } = latestLocation.current;
       const current = cache.getQueryData<Contexto>(contextFilter.queryKey);
-      switch (failure.reaction) {
+      const reaction =
+        failure.status === 403 &&
+        sent.pedidoProtegido &&
+        failure.reaction !== 'csrf'
+          ? 'access-denied'
+          : failure.reaction;
+      switch (reaction) {
         case 'session-expired': {
           if (departure.current) {
             void finishLogout(departure.current);
@@ -263,14 +276,21 @@ export function useSessao({
             });
           return;
         }
-        case 'access-denied':
-          if (sent.requestId) {
-            const queryKey = queryKeys.solicitacao(sent.requestId);
-            void cache.cancelQueries({ queryKey });
-            cache.removeQueries({ queryKey });
-          }
-          setAccessDenied({ key, account: accountKey(current?.usuario) });
+        case 'access-denied': {
+          if (sent.requestId) descartarPedido(cache, sent.requestId);
+          const noPedido =
+            sent.pedidoProtegido &&
+            sent.requestId !== undefined &&
+            pathname.startsWith('/solicitacoes/') &&
+            pathname.split('/')[2] === sent.requestId;
+          if (noPedido || sent.pathname === pathname)
+            setAccessDenied({
+              key,
+              account: accountKey(current?.usuario),
+              tipo: noPedido ? 'pedido' : 'pagina',
+            });
           return;
+        }
         case 'unsupported-type':
         case 'invalid-request':
           console.warn('Falha de requisição à API.', {
@@ -302,6 +322,7 @@ export function useSessao({
         onWrite: (keys) => invalidateRelated(cache, keys),
         getAccountVersion: () => accountVersion.current,
         getCsrfNoticeVersion: () => csrfNoticeVersion.current,
+        getPathname: () => latestLocation.current.pathname,
       }),
     [cache, handleError],
   );
@@ -444,7 +465,9 @@ export function useSessao({
     arrivalNotice,
     accessDenied:
       accessDenied?.key === location.key &&
-      accessDenied.account === accountKey(data?.usuario),
+      accessDenied.account === accountKey(data?.usuario)
+        ? accessDenied.tipo
+        : undefined,
     notice:
       notice?.key === location.key &&
       notice.account === accountKey(data?.usuario)

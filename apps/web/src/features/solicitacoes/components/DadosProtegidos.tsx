@@ -3,19 +3,21 @@ import { ApiError, isCancellation } from '../../../shared/api/error';
 import { useApiRequest } from '../../../shared/api/use-api';
 import { formatarCentavos } from '../../../shared/lib/centavos';
 import { formatarCpf } from '../../../shared/lib/cpf';
+import { useContextoSessao } from '../../../shared/sessao/sessao-context';
 import { CampoProtegido } from '../../../shared/ui/CampoProtegido';
 import { FalhaApi } from '../../../shared/ui/FalhaApi';
 import { revelarCampo } from '../api/solicitacoes';
-import type { Campo, DetalheTitular } from '../model/respostas';
+import type { Campo, DetalhePedido } from '../model/respostas';
 
 export function DadosProtegidos({
   pedido,
   reler,
 }: {
-  pedido: DetalheTitular;
+  pedido: DetalhePedido;
   reler: () => void;
 }) {
   const request = useApiRequest();
+  const { actionsBlocked } = useContextoSessao();
   const [revelado, setRevelado] = useState<{ campo: Campo; valor: string }>();
   const [ocupado, setOcupado] = useState<Campo>();
   const [falha, setFalha] = useState<unknown>();
@@ -23,7 +25,7 @@ export function DadosProtegidos({
   useEffect(() => () => chamada.current?.abort(), []);
 
   async function alternar(campo: Campo) {
-    if (chamada.current) return;
+    if (chamada.current || actionsBlocked) return;
     setFalha(undefined);
     setRevelado(undefined);
     if (revelado?.campo === campo) return;
@@ -75,8 +77,16 @@ export function DadosProtegidos({
   ] as const;
   return (
     <section className="cartao">
-      <h2>Seus dados</h2>
+      <h2>
+        {pedido.visao === 'RESPONSAVEL' ? 'Dados do cliente' : 'Seus dados'}
+      </h2>
       <dl className="grupo-pedido">
+        {pedido.visao === 'RESPONSAVEL' && (
+          <div className="campo-protegido">
+            <dt>Nome</dt>
+            <dd>{pedido.nomeCliente}</dd>
+          </div>
+        )}
         {campos.map(
           ({ chave, rotulo, mascara }) =>
             mascara && (
@@ -86,10 +96,16 @@ export function DadosProtegidos({
                 mascara={mascara}
                 valor={revelado?.campo === chave ? revelado.valor : undefined}
                 ocupado={ocupado === chave}
-                desabilitado={ocupado !== undefined}
+                desabilitado={ocupado !== undefined || actionsBlocked}
                 alternar={() => void alternar(chave)}
               />
             ),
+        )}
+        {pedido.visao === 'RESPONSAVEL' && !pedido.rendaComprovadaMascarada && (
+          <div className="campo-protegido">
+            <dt>Renda comprovada</dt>
+            <dd>Ainda não conferida</dd>
+          </div>
         )}
       </dl>
       <FalhaApi erro={falha} />

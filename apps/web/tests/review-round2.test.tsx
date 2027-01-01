@@ -11,7 +11,7 @@ import { useApiRequest } from '../src/shared/api/use-api';
 import type { ApiIntent } from '../src/shared/api/request';
 import { FalhaApi } from '../src/shared/ui/FalhaApi';
 import { apiExample, contextoExample } from './msw/examples';
-import { createMockServer } from './msw/server';
+import { createMockServer, mockApi } from './msw/server';
 const server = createMockServer();
 function mockContext(profile: 'analista' | 'visitante' = 'analista') {
   server.use(
@@ -50,22 +50,23 @@ function WritePanel({ reler }: { reler?: ApiIntent['reler'] }) {
 }
 it('1: mudança apenas da busca não rouba foco do filtro', async () => {
   mockContext();
+  server.use(mockApi('S04', 200));
   function Filter() {
     const navigate = useNavigate();
     return (
       <input
-        aria-label="Valor mínimo"
-        onChange={(e) => void navigate(`?valorMin=${e.target.value}`)}
+        aria-label="Filtro de teste"
+        onChange={(e) => void navigate(`?valorMinCentavos=${e.target.value}`)}
       />
     );
   }
   const app = createApp({ initialEntry: '/fila', testPanel: <Filter /> });
   render(app.element);
-  const input = await screen.findByLabelText('Valor mínimo');
+  const input = await screen.findByLabelText('Filtro de teste');
   input.focus();
   fireEvent.change(input, { target: { value: '1' } });
   await waitFor(() =>
-    expect(app.router.state.location.search).toBe('?valorMin=1'),
+    expect(app.router.state.location.search).toBe('?valorMinCentavos=1'),
   );
   expect(document.activeElement).toBe(input);
 });
