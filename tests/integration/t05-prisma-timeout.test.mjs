@@ -10,7 +10,7 @@ import { startPostgres } from '../support/postgres.mjs';
 const apiRequire = createRequire(resolve('apps/api/package.json'));
 process.env.TS_NODE_PROJECT = resolve('apps/api/tsconfig.json');
 apiRequire('ts-node/register');
-const { criarPrisma } = apiRequire('./src/modules/identidade/infra/prisma.ts');
+const { criarPrisma } = apiRequire('./src/infra/prisma.ts');
 
 test('a consulta Prisma termina quando uma conexão aberta para de responder', async () => {
   const banco = await startPostgres();

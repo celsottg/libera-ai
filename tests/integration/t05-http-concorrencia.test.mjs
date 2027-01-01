@@ -14,7 +14,7 @@ apiRequire('reflect-metadata');
 const request = apiRequire('supertest');
 const { hash } = apiRequire('@node-rs/argon2');
 const { criarAplicacao } = apiRequire('./src/app.ts');
-const { criarPrisma } = apiRequire('./src/modules/identidade/infra/prisma.ts');
+const { criarPrisma } = apiRequire('./src/infra/prisma.ts');
 const { RepositorioPrisma } = apiRequire(
   './src/modules/identidade/infra/repositorio-prisma.ts',
 );

@@ -9,8 +9,8 @@ import { Botao } from '../../../shared/ui/Botao';
 import { CampoTexto } from '../../../shared/ui/CampoTexto';
 import { Selecao } from '../../../shared/ui/Selecao';
 import { configurarPergunta } from '../api/comandos';
-import { FormularioAcesso } from '../components/FormularioAcesso';
-import { useFormularioAcesso } from '../components/use-formulario-acesso';
+import { Formulario } from '../../../shared/form/Formulario';
+import { useFormulario } from '../../../shared/form/use-formulario';
 import { perguntaSchema } from '../model/formularios';
 
 type Resultado = 'salva' | 'configurada' | 'incerto';
@@ -43,7 +43,7 @@ export function PrimeiroAcesso() {
     defaultValues: { pergunta: '', resposta: '' },
   });
   const errors = form.formState.errors;
-  const envio = useFormularioAcesso({
+  const envio = useFormulario({
     form,
     fields: ['pergunta', 'resposta'],
     async send(data, signal) {
@@ -123,11 +123,7 @@ export function PrimeiroAcesso() {
           </Botao>
         </div>
       ) : (
-        <FormularioAcesso
-          {...envio}
-          label="Salvar e continuar"
-          busyLabel="Salvando…"
-        >
+        <Formulario {...envio} label="Salvar e continuar" busyLabel="Salvando…">
           <Selecao
             {...form.register('pergunta')}
             label="Pergunta"
@@ -144,7 +140,7 @@ export function PrimeiroAcesso() {
             ajuda="Use uma resposta fictícia, diferente da senha."
             erro={errors.resposta?.message}
           />
-        </FormularioAcesso>
+        </Formulario>
       )}
     </>
   );

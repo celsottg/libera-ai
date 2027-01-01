@@ -85,6 +85,30 @@ export async function verificarJornadaWebT06(port, obterLogs) {
     await expect(
       page.getByRole('banner').getByText('Pessoa Jornada'),
     ).toBeVisible();
+    passo = 'simular crédito e conferir termos';
+    await page.goto('/simular');
+    await page.getByLabel('Valor', { exact: true }).fill('30000');
+    await page.getByLabel('Prazo em meses').fill('24');
+    await page.getByLabel('Finalidade').fill('Reforma fictícia');
+    await page.getByRole('button', { name: 'Simular', exact: true }).click();
+    const resultado = page
+      .getByRole('heading', { name: 'Resultado da simulação' })
+      .locator('..');
+    for (const valor of [
+      '1,00% a.m.',
+      '1.412,20',
+      '1.412,31',
+      '3.892,91',
+      '33.892,91',
+    ])
+      await expect(
+        resultado.getByText(valor, { exact: false }).first(),
+      ).toBeVisible();
+    await page.getByRole('button', { name: 'Solicitar este crédito' }).click();
+    await expect(page).toHaveURL(/\/solicitacoes\/nova$/);
+    await expect(page.getByText('Crédito simulado')).toBeVisible();
+    await page.reload();
+    await expect(page).toHaveURL(/\/simular$/);
     passo = 'sair e recuperar senha';
     await page.getByRole('button', { name: 'Menu' }).click();
     await page.getByRole('button', { name: 'Sair' }).click();

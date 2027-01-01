@@ -3,8 +3,8 @@ import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { useContextoSessao } from '../../../shared/sessao/sessao-context';
 import { CampoTexto } from '../../../shared/ui/CampoTexto';
-import { FormularioAcesso } from '../components/FormularioAcesso';
-import { useFormularioAcesso } from '../components/use-formulario-acesso';
+import { Formulario } from '../../../shared/form/Formulario';
+import { useFormulario } from '../../../shared/form/use-formulario';
 import { entrarSchema } from '../model/formularios';
 
 type Props = { cadastro: string; recuperar: string };
@@ -17,7 +17,7 @@ export function Entrar({ cadastro, recuperar }: Props) {
     defaultValues: { email: '', senha: '' },
   });
   const errors = form.formState.errors;
-  const envio = useFormularioAcesso({
+  const envio = useFormulario({
     form,
     fields: ['email', 'senha'],
     send: entrar,
@@ -33,7 +33,7 @@ export function Entrar({ cadastro, recuperar }: Props) {
   return (
     <>
       <h1>Entrar</h1>
-      <FormularioAcesso
+      <Formulario
         {...envio}
         label="Entrar"
         busyLabel="Entrando…"
@@ -57,7 +57,7 @@ export function Entrar({ cadastro, recuperar }: Props) {
           autoComplete="current-password"
           erro={errors.senha?.message}
         />
-      </FormularioAcesso>
+      </Formulario>
       <p className="texto-suave">
         Ainda não tem conta? <Link to={cadastro}>Criar conta</Link>
       </p>

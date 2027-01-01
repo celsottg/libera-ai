@@ -39,6 +39,7 @@ const errosPublicos = {
   ARQUIVO_GRANDE: [413, 'O arquivo excede o limite de tamanho.'],
   TIPO_NAO_ACEITO: [415, 'Formato não aceito.'],
   CAMPO_INVALIDO: [422, 'Revise os dados informados.'],
+  MODALIDADE_INDISPONIVEL: [422, 'Selecione uma modalidade disponível.'],
   LIMITE_TENTATIVAS: [429, 'Aguarde antes de tentar novamente.'],
   ERRO_INTERNO: [500, 'Não foi possível concluir a operação.'],
   SERVICO_INDISPONIVEL: [503, 'Serviço temporariamente indisponível.'],
