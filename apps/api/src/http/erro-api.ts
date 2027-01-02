@@ -32,6 +32,9 @@ const errosPublicos = {
   ACESSO_NEGADO: [403, 'Você não tem permissão para esta operação.'],
   NAO_ENCONTRADO: [404, 'Recurso não encontrado.'],
   ESTADO_INVALIDO: [409, 'A ação não está disponível no estado atual.'],
+  DOCUMENTO_SUPERADO: [409, 'Selecione a versão atual do documento.'],
+  JUSTIFICATIVA_OBRIGATORIA: [422, 'Informe a justificativa da divergência.'],
+  INTERVALO_ALTERADO: [409, 'Atualize o estado do relógio.'],
   RESPONSAVEL_DEFINIDO: [409, 'Este pedido já foi atribuído.'],
   VERSAO_DESATUALIZADA: [
     409,

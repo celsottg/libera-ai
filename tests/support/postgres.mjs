@@ -46,5 +46,30 @@ export async function startPostgres() {
     throw error;
   }
   await client.end();
-  return { adminUrl, ...roleUrls, stop: () => container.stop() };
+  return {
+    adminUrl,
+    ...roleUrls,
+    logsAte: (marcador) => lerLogsAte(container, marcador),
+    stop: () => container.stop(),
+  };
+}
+
+// O fluxo de logs só termina com o contêiner. O marcador indica até onde ler.
+async function lerLogsAte(container, marcador) {
+  const fluxo = await container.logs();
+  const prazo = setTimeout(
+    () => fluxo.destroy(new Error('Marcador ausente no log do PostgreSQL.')),
+    10_000,
+  );
+  let texto = '';
+  try {
+    for await (const parte of fluxo) {
+      texto += parte;
+      if (texto.includes(marcador)) return texto;
+    }
+    throw new Error('O log do PostgreSQL terminou antes do marcador.');
+  } finally {
+    clearTimeout(prazo);
+    fluxo.destroy();
+  }
 }

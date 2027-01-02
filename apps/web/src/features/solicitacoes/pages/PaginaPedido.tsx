@@ -1,9 +1,12 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ApiError } from '../../../shared/api/error';
+import { queryKeys } from '../../../shared/api/keys';
 import { invalidResponse } from '../../../shared/api/request';
 import { formatarCentavos } from '../../../shared/lib/centavos';
 import { dataHoraEmBrasilia } from '../../../shared/lib/datas';
+import { focoLivre } from '../../../shared/lib/foco';
 import { formatarPrazo } from '../../../shared/lib/prazo';
 import { formatarTaxaMensal } from '../../../shared/lib/taxa-mensal';
 import { useContextoSessao } from '../../../shared/sessao/sessao-context';
@@ -18,22 +21,35 @@ import { useDetalhePedido } from '../api/solicitacoes';
 import { AnalisePedido } from '../components/AnalisePedido';
 import { DadosProtegidos } from '../components/DadosProtegidos';
 import { DocumentosPedido } from '../components/DocumentosPedido';
-import { TransferenciaPedido } from '../components/TransferenciaPedido';
-import { acoesDoPedido, nomesModalidades, statusPedido } from '../model/pedido';
+import { nomesModalidades, statusPedido } from '../model/pedido';
 
 type Props = {
   id: string;
   aba: 'resumo' | 'documentos';
   resumo: string;
   documentos: string;
+  decisao?: string;
   voltar: string;
 };
 
-export function PaginaPedido({ id, aba, resumo, documentos, voltar }: Props) {
+export function PaginaPedido({
+  id,
+  aba,
+  resumo,
+  documentos,
+  decisao,
+  voltar,
+}: Props) {
   const { contexto } = useContextoSessao();
   const analista = contexto.usuario?.perfil === 'ANALISTA';
   const visao = analista ? 'RESPONSAVEL' : 'TITULAR';
   const consulta = useDetalhePedido(id, visao);
+  const cache = useQueryClient();
+  async function relerPorAcao() {
+    const queryKey = queryKeys.solicitacao(id);
+    await cache.invalidateQueries({ queryKey, exact: true });
+    return cache.getQueryState(queryKey)?.status !== 'error';
+  }
   const { pathname, state } = useLocation();
   const navigate = useNavigate();
   const [enviado] = useState(
@@ -44,6 +60,11 @@ export function PaginaPedido({ id, aba, resumo, documentos, voltar }: Props) {
     pedidoAusente ||
     (consulta.error instanceof ApiError && consulta.error.status === 404);
   const titulo = useRef<HTMLHeadingElement>(null);
+  const avisoFalha = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (consulta.isError && consulta.data && focoLivre())
+      avisoFalha.current?.focus();
+  }, [consulta.isError, consulta.data, consulta.errorUpdatedAt]);
   useLayoutEffect(() => {
     if (naoEncontrado && analista) titulo.current?.focus();
   }, [analista, naoEncontrado]);
@@ -82,10 +103,7 @@ export function PaginaPedido({ id, aba, resumo, documentos, voltar }: Props) {
     return (
       <>
         <h1>Solicitação #{id}</h1>
-        <FalhaApi
-          erro={consulta.error}
-          onRetry={() => void consulta.refetch()}
-        />
+        <FalhaApi erro={consulta.error} onRetry={() => void relerPorAcao()} />
       </>
     );
   }
@@ -95,7 +113,7 @@ export function PaginaPedido({ id, aba, resumo, documentos, voltar }: Props) {
     return (
       <FalhaApi
         erro={invalidResponse(200)}
-        onRetry={() => void consulta.refetch()}
+        onRetry={() => void relerPorAcao()}
       />
     );
 
@@ -136,8 +154,9 @@ export function PaginaPedido({ id, aba, resumo, documentos, voltar }: Props) {
       />
       {consulta.isError && (
         <FalhaApi
+          ref={avisoFalha}
           erro={consulta.error}
-          onRetry={() => void consulta.refetch()}
+          onRetry={() => void relerPorAcao()}
         />
       )}
       {aba === 'documentos' ? (
@@ -146,21 +165,13 @@ export function PaginaPedido({ id, aba, resumo, documentos, voltar }: Props) {
         <AnalisePedido
           pedido={pedido}
           nomeResponsavel={contexto.usuario?.nome ?? ''}
-          reler={() => void consulta.refetch()}
-          transferencia={
-            <TransferenciaPedido
-              pedido={pedido}
-              voltar={voltar}
-              reler={() => consulta.refetch()}
-              naoEncontrado={() => setPedidoAusente(true)}
-              bloqueada={consulta.isError}
-              permitida={acoesDoPedido(
-                pedido.visao,
-                pedido.status,
-                !!oferta?.vencida,
-              ).includes('transferir')}
-            />
-          }
+          recebidoEm={consulta.dataUpdatedAt}
+          consultaFalhou={consulta.isError}
+          reler={relerPorAcao}
+          documentos={documentos}
+          decisao={decisao}
+          voltar={voltar}
+          naoEncontrado={() => setPedidoAusente(true)}
         />
       ) : (
         <div className="resumo-pedido">
@@ -193,7 +204,7 @@ export function PaginaPedido({ id, aba, resumo, documentos, voltar }: Props) {
             <DadosProtegidos
               key={String(!!pedido.rendaComprovadaMascarada)}
               pedido={pedido}
-              reler={() => void consulta.refetch()}
+              reler={() => void relerPorAcao()}
             />
             {oferta && (
               <section className="cartao">

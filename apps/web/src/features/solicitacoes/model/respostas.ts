@@ -24,7 +24,7 @@ const categoria = z.enum(['IDENTIDADE', 'RENDA', 'COMPLEMENTAR']);
 const texto = z.string().max(1000).regex(/\S/);
 const mascaraRenda = z.literal('R$ ••••,••');
 const nome = z.string().max(150).regex(/\S/u);
-const risco = z.enum(['BAIXO', 'MEDIO', 'ALTO']);
+export const riscoSchema = z.enum(['BAIXO', 'MEDIO', 'ALTO']);
 const analista = z.object({ id, nome });
 
 const linha = z.object({
@@ -51,7 +51,7 @@ export const listaSchema = z.object({
 export const filaSchema = listaSchema.extend({
   itens: z.array(
     linha.extend({
-      risco: risco.nullable(),
+      risco: riscoSchema.nullable(),
       alertaInicial: z.boolean(),
       responsavel: analista.nullable(),
     }),
@@ -159,27 +159,57 @@ const detalheTitular = detalheComum.extend({
     )
     .min(1),
 }) satisfies z.ZodType<components['schemas']['DetalheTitular']>;
+const intervalo = z.object({
+  intervaloId: id,
+  iniciadoEm: instante,
+  encerradoEm: instante.nullable(),
+});
+const conferencia = z.object({
+  versaoDocumentoId: id,
+  conferidaEm: instante,
+  excedeLimite: z.boolean(),
+});
+const tempoAtivoMs = z.int().nonnegative();
+
+export const inicioAnaliseSchema = z.object({
+  id,
+  versao: inteiroPositivo,
+  status: z.literal('EM_ANALISE'),
+  intervalo: intervalo.extend({ encerradoEm: z.null() }),
+}) satisfies z.ZodType<components['schemas']['IniciarAnaliseSaida']>;
+
+export const pausaAnaliseSchema = z.object({
+  intervalo: intervalo.extend({ encerradoEm: instante }),
+  tempoAtivoMs,
+}) satisfies z.ZodType<components['schemas']['PausarAnaliseSaida']>;
+
+export const retomadaAnaliseSchema = z.object({
+  intervalo: intervalo.extend({ encerradoEm: z.null() }),
+  tempoAtivoMs,
+}) satisfies z.ZodType<components['schemas']['RetomarAnaliseSaida']>;
+
+export const classificarRiscoSchema = z.object({
+  id,
+  versao: inteiroPositivo,
+  risco: riscoSchema,
+}) satisfies z.ZodType<components['schemas']['ClassificarRiscoSaida']>;
+
+export const conferirRendaSchema = z.object({
+  id,
+  versao: inteiroPositivo,
+  conferencia,
+  minutaExcedeLimite: z.boolean().nullable(),
+}) satisfies z.ZodType<components['schemas']['ConferirRendaSaida']>;
+
 const detalheResponsavel = detalheComum.extend({
   visao: z.literal('RESPONSAVEL'),
   nomeCliente: nome,
-  risco: risco.nullable(),
+  risco: riscoSchema.nullable(),
   alertaInicial: z.boolean(),
-  conferencia: z
-    .object({
-      versaoDocumentoId: id,
-      conferidaEm: instante,
-      excedeLimite: z.boolean(),
-    })
-    .nullable(),
+  conferencia: conferencia.nullable(),
   relogio: z.object({
-    ultimoIntervalo: z
-      .object({
-        intervaloId: id,
-        iniciadoEm: instante,
-        encerradoEm: instante.nullable(),
-      })
-      .nullable(),
-    tempoAtivoMs: z.int().nonnegative(),
+    ultimoIntervalo: intervalo.nullable(),
+    tempoAtivoMs,
   }),
   minuta: z
     .object({ valorCentavos: valorCredito, taxaMensal: taxa, parcelas })
