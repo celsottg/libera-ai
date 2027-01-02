@@ -1,38 +1,73 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import { Link } from 'react-router';
 import { formatarCentavos } from '../../../shared/lib/centavos';
-import { dataHoraEmBrasilia } from '../../../shared/lib/datas';
+import { focoLivre } from '../../../shared/lib/foco';
 import { formatarPrazo } from '../../../shared/lib/prazo';
 import { formatarTaxaMensal } from '../../../shared/lib/taxa-mensal';
 import { Aviso } from '../../../shared/ui/Aviso';
 import { ResumoPares } from '../../../shared/ui/ResumoPares';
-import { Selo } from '../../../shared/ui/Selo';
-import { riscoPedido } from '../model/fila';
-import { nomesModalidades } from '../model/pedido';
+import { acoesDoPedido, nomesModalidades } from '../model/pedido';
 import type { DetalheResponsavel } from '../model/respostas';
+import { AvisoDaAnalise } from './AvisoDaAnalise';
+import { ConferenciaPedido } from './ConferenciaPedido';
 import { DadosProtegidos } from './DadosProtegidos';
+import { RiscoAnalise } from './RiscoAnalise';
+import { TempoAnalise } from './TempoAnalise';
+import { TransferenciaPedido } from './TransferenciaPedido';
+import { useAcoesAnalise } from './use-acoes-analise';
 
 export function AnalisePedido({
   pedido,
   nomeResponsavel,
   reler,
-  transferencia,
+  recebidoEm,
+  consultaFalhou,
+  documentos,
+  decisao,
+  voltar,
+  naoEncontrado,
 }: {
   pedido: DetalheResponsavel;
   nomeResponsavel: string;
-  reler: () => void;
-  transferencia: ReactNode;
+  reler: () => Promise<boolean>;
+  recebidoEm: number;
+  consultaFalhou: boolean;
+  documentos: string;
+  decisao?: string;
+  voltar: string;
+  naoEncontrado: () => void;
 }) {
-  const { conferencia, alertaInicial, relogio } = pedido;
-  const intervalo = relogio.ultimoIntervalo;
-  const estadoTempo = !intervalo
-    ? 'A análise ainda não começou.'
-    : intervalo.encerradoEm
-      ? `Pausada desde ${dataHoraEmBrasilia(intervalo.encerradoEm)}.`
-      : `Em contagem desde ${dataHoraEmBrasilia(intervalo.iniciadoEm)}.`;
+  const acoes = acoesDoPedido(
+    pedido.visao,
+    pedido.status,
+    !!pedido.proposta?.vencida,
+    pedido.relogio.ultimoIntervalo,
+  );
+  const {
+    bloqueada,
+    emCurso,
+    enviando,
+    executar,
+    ocupar,
+    retorno,
+    revisaoRenda,
+    conferenciaParaFoco,
+  } = useAcoesAnalise(pedido, consultaFalhou, naoEncontrado, reler);
+  const conferencia = pedido.conferencia;
+  const avisoConferencia = useRef<HTMLDivElement>(null);
+  const editarRenda = acoes.includes('conferir');
+  const linkDecisao = pedido.status === 'EM_ANALISE' && decisao;
+
+  useLayoutEffect(() => {
+    if (conferencia && conferencia === conferenciaParaFoco && focoLivre())
+      avisoConferencia.current?.focus();
+  }, [conferencia, conferenciaParaFoco]);
+
   return (
     <>
       {conferencia ? (
         <Aviso
+          ref={avisoConferencia}
           variant={conferencia.excedeLimite ? 'warning' : 'success'}
           title={
             conferencia.excedeLimite
@@ -40,36 +75,75 @@ export function AnalisePedido({
               : 'Renda conferida · pedido dentro do limite'
           }
         >
-          {conferencia.excedeLimite
-            ? 'A maior parcela do valor solicitado passa de 30% da renda comprovada.'
-            : 'A maior parcela do valor solicitado está dentro do limite de 30% da renda comprovada.'}
+          <p>
+            {conferencia.excedeLimite
+              ? 'A maior parcela do valor solicitado passa de 30% da renda comprovada.'
+              : 'A maior parcela do valor solicitado está dentro do limite de 30% da renda comprovada.'}
+            {conferencia.excedeLimite &&
+              linkDecisao &&
+              ' Ajuste a oferta na aba Decisão.'}
+          </p>
+          {conferencia.excedeLimite && linkDecisao && (
+            <Link className="analise-link-decisao" to={linkDecisao}>
+              Ir para a Decisão
+            </Link>
+          )}
         </Aviso>
       ) : (
-        alertaInicial && (
+        pedido.alertaInicial && (
           <Aviso variant="warning" title="Alerta inicial de renda">
             A maior parcela do pedido passa de 30% da renda declarada.
           </Aviso>
         )
       )}
+      {!editarRenda && retorno?.cartao === 'renda' && (
+        <AvisoDaAnalise retorno={retorno} />
+      )}
       <div className="analise-pedido">
-        <section className="cartao analise-tempo">
-          <h2>Tempo de análise</h2>
-          <p className="analise-relogio">
-            {formatarTempo(relogio.tempoAtivoMs)}
-          </p>
-          <p className="texto-suave">{estadoTempo}</p>
-        </section>
-        <section className="cartao analise-risco">
-          <h2>Risco</h2>
-          <div>
-            <Selo {...riscoPedido[pedido.risco ?? 'SEM_CLASSIFICACAO']} />
-          </div>
-        </section>
+        <TempoAnalise
+          pedido={pedido}
+          acoes={acoes}
+          recebidoEm={recebidoEm}
+          enviando={enviando}
+          bloqueada={bloqueada}
+          retorno={retorno?.cartao === 'tempo' ? retorno : undefined}
+          executar={(comando) => void executar('tempo', comando)}
+        />
+        <RiscoAnalise
+          pedido={pedido}
+          editar={acoes.includes('classificar')}
+          enviando={enviando === 'classificar'}
+          bloqueada={bloqueada}
+          retorno={retorno?.cartao === 'risco' ? retorno : undefined}
+          classificar={(risco, aoConfirmar) =>
+            void executar('risco', { tipo: 'classificar', risco }, aoConfirmar)
+          }
+        />
         <div className="analise-cliente">
+          {editarRenda && (
+            <ConferenciaPedido
+              pedido={pedido}
+              conferencia={conferencia}
+              documentos={documentos}
+              enviando={enviando === 'conferir'}
+              gravando={emCurso === 'renda'}
+              temEscrita={emCurso !== undefined}
+              bloqueada={bloqueada}
+              retorno={retorno?.cartao === 'renda' ? retorno : undefined}
+              conferir={(comando, aoConfirmar) =>
+                void executar('renda', comando, aoConfirmar)
+              }
+            />
+          )}
           <DadosProtegidos
-            key={String(!!pedido.rendaComprovadaMascarada)}
+            key={JSON.stringify([
+              pedido.rendaComprovadaMascarada,
+              pedido.conferencia?.versaoDocumentoId,
+              pedido.conferencia?.conferidaEm,
+              revisaoRenda,
+            ])}
             pedido={pedido}
-            reler={reler}
+            reler={() => void reler()}
           />
           <section className="cartao">
             <h2>Pedido</h2>
@@ -98,20 +172,18 @@ export function AnalisePedido({
             <h2>Responsável</h2>
             <p>{nomeResponsavel} · você</p>
           </div>
-          {transferencia}
+          <TransferenciaPedido
+            pedido={pedido}
+            voltar={voltar}
+            reler={reler}
+            naoEncontrado={naoEncontrado}
+            bloqueada={bloqueada}
+            permitida={acoes.includes('transferir')}
+            outraEscrita={emCurso !== undefined && emCurso !== 'transferir'}
+            ocupar={(execucao) => ocupar('transferir', execucao)}
+          />
         </section>
       </div>
     </>
   );
-}
-
-function formatarTempo(milissegundos: number) {
-  const segundos = Math.floor(milissegundos / 1000);
-  return [
-    Math.floor(segundos / 3600),
-    Math.floor(segundos / 60) % 60,
-    segundos % 60,
-  ]
-    .map((valor) => String(valor).padStart(2, '0'))
-    .join(':');
 }

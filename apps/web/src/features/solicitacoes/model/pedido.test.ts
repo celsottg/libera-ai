@@ -58,13 +58,25 @@ test('página inválida vira 1 e ações seguem estado e visão do titular', () 
   expect(acoesDoPedido('TITULAR', 'CONTRATADA', false)).toEqual([]);
 });
 
-test('permite transferir pedidos abertos, inclusive em Aprovada vencida', () => {
-  for (const status of [
-    'SOLICITADA',
-    'EM_ANALISE',
-    'PENDENTE_DOCUMENTACAO',
-    'APROVADA',
-  ] as const)
+test('mostra as ações do responsável conforme o status e o último intervalo', () => {
+  expect(acoesDoPedido('RESPONSAVEL', 'SOLICITADA', false)).toEqual([
+    'iniciar',
+    'transferir',
+  ]);
+  for (const [intervalo, acao] of [
+    [{ encerradoEm: null }, 'pausar'],
+    [{ encerradoEm: '2026-12-17T12:12:00.000Z' }, 'retomar'],
+  ] as const) {
+    expect(
+      acoesDoPedido('RESPONSAVEL', 'EM_ANALISE', false, intervalo),
+    ).toEqual([acao, 'classificar', 'conferir', 'transferir']);
+  }
+  expect(acoesDoPedido('RESPONSAVEL', 'EM_ANALISE', false)).toEqual([
+    'classificar',
+    'conferir',
+    'transferir',
+  ]);
+  for (const status of ['PENDENTE_DOCUMENTACAO', 'APROVADA'] as const)
     expect(acoesDoPedido('RESPONSAVEL', status, true)).toEqual(['transferir']);
   for (const status of ['REPROVADA', 'CONTRATADA', 'CANCELADA'] as const)
     expect(acoesDoPedido('RESPONSAVEL', status, false)).toEqual([]);

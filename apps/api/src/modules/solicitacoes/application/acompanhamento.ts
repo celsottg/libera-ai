@@ -1,4 +1,9 @@
 import {
+  intervaloPublico,
+  tempoAtivoMs,
+  type IntervaloAnalise,
+} from '../domain/tempo-analise';
+import {
   conversaAberta,
   propostaVencida,
   type AtorPedido,
@@ -85,11 +90,7 @@ export interface DadosResponsavel extends DadosComuns {
     rendaCentavos: number;
   } | null;
   maiorParcelaCentavos: number;
-  intervalos: readonly {
-    intervaloId: string;
-    iniciadoEm: Date;
-    encerradoEm: Date | null;
-  }[];
+  intervalos: readonly IntervaloAnalise[];
   minuta: TermosPublicos | null;
 }
 
@@ -172,23 +173,8 @@ export class Acompanhamento {
         ),
       },
       relogio: {
-        ultimoIntervalo: ultimo
-          ? {
-              intervaloId: ultimo.intervaloId,
-              iniciadoEm: ultimo.iniciadoEm.toISOString(),
-              encerradoEm: ultimo.encerradoEm?.toISOString() ?? null,
-            }
-          : null,
-        tempoAtivoMs: intervalos.reduce(
-          (total, intervalo) =>
-            total +
-            Math.max(
-              0,
-              (intervalo.encerradoEm?.getTime() ?? instante) -
-                intervalo.iniciadoEm.getTime(),
-            ),
-          0,
-        ),
+        ultimoIntervalo: ultimo ? intervaloPublico(ultimo) : null,
+        tempoAtivoMs: tempoAtivoMs(intervalos, instante),
       },
     };
   }

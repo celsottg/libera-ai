@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ApiError, isCancellation } from '../../../shared/api/error';
 import { useApiRequest } from '../../../shared/api/use-api';
 import { formatarCentavos } from '../../../shared/lib/centavos';
@@ -22,7 +22,7 @@ export function DadosProtegidos({
   const [ocupado, setOcupado] = useState<Campo>();
   const [falha, setFalha] = useState<unknown>();
   const chamada = useRef<AbortController>(null);
-  useEffect(() => () => chamada.current?.abort(), []);
+  useLayoutEffect(() => () => chamada.current?.abort(), []);
 
   async function alternar(campo: Campo) {
     if (chamada.current || actionsBlocked) return;

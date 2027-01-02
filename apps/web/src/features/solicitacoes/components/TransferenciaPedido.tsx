@@ -10,6 +10,7 @@ import { queryKeys } from '../../../shared/api/keys';
 import { descartarPedido } from '../../../shared/api/query-client';
 import { useApiRequest } from '../../../shared/api/use-api';
 import { useContextoSessao } from '../../../shared/sessao/sessao-context';
+import { focoLivre } from '../../../shared/lib/foco';
 import { Aviso } from '../../../shared/ui/Aviso';
 import { Botao } from '../../../shared/ui/Botao';
 import { transferirPedido } from '../api/equipe';
@@ -23,6 +24,8 @@ export function TransferenciaPedido({
   naoEncontrado,
   bloqueada,
   permitida,
+  outraEscrita,
+  ocupar,
 }: {
   pedido: DetalheResponsavel;
   voltar: string;
@@ -30,6 +33,8 @@ export function TransferenciaPedido({
   naoEncontrado: () => void;
   bloqueada: boolean;
   permitida: boolean;
+  outraEscrita: boolean;
+  ocupar: (executar: () => Promise<void>) => Promise<void>;
 }) {
   const request = useApiRequest();
   const cache = useQueryClient();
@@ -54,7 +59,11 @@ export function TransferenciaPedido({
   }, [cache, id, key]);
 
   useLayoutEffect(() => {
-    if (aviso && !painel) avisoRef.current?.focus();
+    if (outraEscrita) setAviso(undefined);
+  }, [outraEscrita]);
+
+  useLayoutEffect(() => {
+    if (aviso && !painel && focoLivre()) avisoRef.current?.focus();
   }, [aviso, painel]);
 
   async function gravar(
@@ -97,7 +106,7 @@ export function TransferenciaPedido({
             ? 'Esta ação não está mais disponível.'
             : 'O pedido mudou. Confira os dados atuais.',
         );
-        void reler();
+        await reler();
       } else if (incerta) {
         await reler();
         if (entradaAtual.current === entrada)
@@ -126,6 +135,7 @@ export function TransferenciaPedido({
           disabled={actionsBlocked || bloqueada}
           onClick={() => {
             preferirAviso.current = false;
+            setAviso(undefined);
             setPainel({ versao: pedido.versao, entrada: key });
           }}
         >
@@ -147,13 +157,16 @@ export function TransferenciaPedido({
           fechar={() => setPainel(undefined)}
           restaurarFoco={() => {
             if (entradaAtual.current !== painelAtual.entrada) return;
+            if (preferirAviso.current && !focoLivre()) return;
             const controle = preferirAviso.current
               ? avisoRef.current
               : origem.current;
             (controle ?? document.getElementById('titulo-pedido'))?.focus();
           }}
           gravar={(destino) =>
-            gravar(painelAtual.versao, painelAtual.entrada, destino)
+            ocupar(() =>
+              gravar(painelAtual.versao, painelAtual.entrada, destino),
+            )
           }
         />
       )}

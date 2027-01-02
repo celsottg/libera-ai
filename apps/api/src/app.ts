@@ -37,6 +37,7 @@ import { IdentidadeController } from './modules/identidade/http/identidade.contr
 
 import { AcessosPedido } from './modules/solicitacoes/application/acessos';
 import { Acompanhamento } from './modules/solicitacoes/application/acompanhamento';
+import { Analise } from './modules/solicitacoes/application/analise';
 import { EnviarArquivo } from './modules/solicitacoes/application/enviar-arquivo';
 import { ConsultarFila } from './modules/solicitacoes/application/fila';
 import { LimpezaTemporarios } from './modules/solicitacoes/application/limpeza';
@@ -96,7 +97,8 @@ export async function criarAplicacao({
       !solicitacoes?.consultas ||
       !solicitacoes?.acessos ||
       !solicitacoes?.responsabilidade ||
-      !solicitacoes?.fila)
+      !solicitacoes?.fila ||
+      !solicitacoes?.analise)
       ? criarPrisma(url)
       : undefined;
   let encerramento: Promise<void> | undefined;
@@ -158,6 +160,7 @@ export async function criarAplicacao({
             useValue: solicitacoesCompostas.acompanhamento,
           },
           { provide: AcessosPedido, useValue: solicitacoesCompostas.acessos },
+          { provide: Analise, useValue: solicitacoesCompostas.analise },
           { provide: ConsultarFila, useValue: solicitacoesCompostas.fila },
           {
             provide: Responsabilidade,

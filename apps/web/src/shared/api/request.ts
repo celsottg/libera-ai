@@ -12,8 +12,10 @@ type Send<T> = (
 export type ApiIntent = {
   reler?: readonly ApiQueryKey[];
   sessionWrite?: 'login' | 'logout';
+  avisoCsrfAtivo?: () => boolean;
 };
-export type FailedRequest = ApiIntent & {
+export type FailedRequest = Omit<ApiIntent, 'avisoCsrfAtivo'> & {
+  mostrarAvisoCsrf?: boolean;
   requestId: string | undefined;
   pedidoProtegido: boolean;
   pathname: string | undefined;
@@ -27,6 +29,11 @@ const rotasDoPedido = new Set([
   '/solicitacoes/{id}/revelacoes',
   '/solicitacoes/{id}/arquivos/{arquivoId}',
   '/solicitacoes/{id}/transferencias',
+  '/solicitacoes/{id}/analise/inicio',
+  '/solicitacoes/{id}/analise/pausas',
+  '/solicitacoes/{id}/analise/retomadas',
+  '/solicitacoes/{id}/risco',
+  '/solicitacoes/{id}/conferencias-renda',
 ]);
 const client = createApiClient({
   baseUrl: new URL('/api/v1', globalThis.location.origin).href,
@@ -132,6 +139,7 @@ export function createApiRequest({
         requestId,
         pedidoProtegido,
         pathname,
+        mostrarAvisoCsrf: intent?.avisoCsrfAtivo?.(),
       });
       throw failure;
     }

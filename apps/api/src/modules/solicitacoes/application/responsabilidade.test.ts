@@ -14,6 +14,7 @@ function cenario(
     responsavelId: null,
     versao: 1,
   },
+  inicioIntervalo?: number,
 ) {
   let pedido = estado && { ...estado, sequencia: 3 };
   let fila = Promise.resolve();
@@ -47,7 +48,9 @@ function cenario(
             };
           },
           async fecharIntervalo(instante) {
-            fechamentos.push(instante);
+            const efetivo = Math.max(instante, inicioIntervalo ?? instante);
+            fechamentos.push(efetivo);
+            return efetivo;
           },
         }),
       );
@@ -213,3 +216,17 @@ test.each([
     expect(fechamentos).toEqual([]);
   },
 );
+
+test('S06 usa a hora efetiva do encerramento para a atribuição quando o relógio recua', async () => {
+  const { responsaveis, historico, fechamentos } = cenario(
+    {
+      status: 'EM_ANALISE',
+      responsavelId: '9',
+      versao: 7,
+    },
+    200,
+  );
+  await responsaveis.transferir('9', '1042', { versao: 7, analistaId: '10' });
+  expect(fechamentos).toEqual([200]);
+  expect(historico[0]?.instante).toBe(200);
+});

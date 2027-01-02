@@ -247,7 +247,7 @@ it('W8 pedido ausente para analista oferece retorno à fila', async () => {
   );
 });
 
-it('W8 responsável vê renda não conferida, menu atual e não recebe controles da T10', async () => {
+it('W8 responsável vê renda não conferida, menu atual e as ações de Solicitada', async () => {
   const responsavel = detalhe as Record<string, unknown>;
   server.use(
     mockContexto('analista'),
@@ -255,6 +255,7 @@ it('W8 responsável vê renda não conferida, menu atual e não recebe controles
       HttpResponse.json({
         ...responsavel,
         status: 'SOLICITADA',
+        relogio: { tempoAtivoMs: 0, ultimoIntervalo: null },
         conferencia: null,
         rendaComprovadaMascarada: null,
       }),
@@ -266,11 +267,12 @@ it('W8 responsável vê renda não conferida, menu atual e não recebe controles
     'aria-current',
     'true',
   );
+  expect(screen.getByRole('button', { name: 'Iniciar análise' })).toBeVisible();
   for (const nome of [
-    /Iniciar contagem/i,
     /Pausar/i,
     /Retomar/i,
-    /Classificar risco/i,
+    /Salvar risco/i,
+    /Registrar conferência/i,
   ])
     expect(
       screen.queryByRole('button', { name: nome }),

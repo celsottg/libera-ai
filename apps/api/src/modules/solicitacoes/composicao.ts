@@ -1,7 +1,10 @@
+import { Analise, type RegistroAnalise } from './application/analise';
+import { AnalisePrisma } from './infra/analise-prisma';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Relogio } from '../../application/relogio';
 import type { PrismaClient } from '../../generated/prisma/client';
 import {
+  avaliarCondicoesCredito,
   excedeComprometimento,
   modalidades,
   validarTermosDoEnvio,
@@ -48,6 +51,7 @@ export interface OpcoesSolicitacoes {
   consultas?: ConsultasPedido & DestinoPendente;
   acessos?: RegistroAcessos;
   responsabilidade?: RegistroResponsabilidade;
+  analise?: RegistroAnalise;
   fila?: LeituraFila;
   agendarLimpeza?: boolean;
 }
@@ -175,6 +179,15 @@ export function comporSolicitacoes(
     ),
     acessos: new AcessosPedido(acessos, storage, agora),
     responsabilidade: new Responsabilidade(responsabilidade, agora),
+    analise: new Analise(
+      opcoes.analise ??
+        (prisma ? new AnalisePrisma(prisma) : { sobBloqueio: indisponivel }),
+      agora,
+      {
+        excedeLimite: excedeComprometimento,
+        avaliarMinuta: avaliarCondicoesCredito,
+      },
+    ),
     limpeza,
     cicloLimpeza: {
       onApplicationBootstrap() {

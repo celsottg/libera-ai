@@ -22,7 +22,7 @@ export interface PedidoBloqueado {
   } | null;
   analistaAtivo(id: string): Promise<AnalistaDaEquipe | null>;
   gravar(atribuicao: Atribuicao): Promise<void>;
-  fecharIntervalo(instante: number): Promise<void>;
+  fecharIntervalo(instante: number): Promise<number>;
 }
 
 export interface RegistroResponsabilidade {
@@ -79,9 +79,8 @@ export class Responsabilidade {
           throw new FalhaSolicitacoes('VERSAO_DESATUALIZADA');
         const destino = await analistaAtivo(analistaId);
         if (!destino) throw new FalhaSolicitacoes('DESTINO_INATIVO');
-        const instante = this.agora();
+        const instante = await fecharIntervalo(this.agora());
         const novaVersao = versao + 1;
-        await fecharIntervalo(instante);
         await gravar({
           autorId,
           origemId: autorId,

@@ -227,13 +227,15 @@ export function useSessao({
         }
         case 'csrf': {
           const version = ++csrfNoticeVersion.current;
-          setNotice({
-            key,
-            account: accountKey(current?.usuario),
-            variant: 'warning',
-            csrfVersion: version,
-            message: 'Por segurança, refaça a ação.',
-          });
+          if (sent.mostrarAvisoCsrf !== false) {
+            setNotice({
+              key,
+              account: accountKey(current?.usuario),
+              variant: 'warning',
+              csrfVersion: version,
+              message: 'Por segurança, refaça a ação.',
+            });
+          }
           if (sent.sessionWrite !== 'logout') {
             setCsrfReadVersion(version);
             void relerContexto()

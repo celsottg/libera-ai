@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { ApiError, GENERIC_ERROR, isCancellation } from '../api/error';
 import { Aviso } from './Aviso';
 import { Botao } from './Botao';
@@ -6,12 +7,17 @@ type Props = {
   erro: unknown;
   onRetry?: () => void;
   envioArquivo?: boolean;
+  ref?: Ref<HTMLDivElement>;
 };
 
-export function FalhaApi({ erro, onRetry, envioArquivo }: Props) {
+export function FalhaApi({ erro, onRetry, envioArquivo, ref }: Props) {
   if (erro === null || erro === undefined || isCancellation(erro)) return null;
   if (!(erro instanceof ApiError))
-    return <Aviso variant="error">{GENERIC_ERROR}</Aviso>;
+    return (
+      <Aviso variant="error" ref={ref}>
+        {GENERIC_ERROR}
+      </Aviso>
+    );
 
   const reaction = erro.reaction;
   let message: string;
@@ -45,7 +51,7 @@ export function FalhaApi({ erro, onRetry, envioArquivo }: Props) {
       message = erro.mensagem;
   }
   return (
-    <Aviso variant="error">
+    <Aviso variant="error" ref={ref}>
       <p>{message}</p>
       {reaction === 'unavailable' && onRetry && (
         <Botao variant="text" onClick={onRetry}>

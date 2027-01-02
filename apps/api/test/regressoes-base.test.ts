@@ -40,7 +40,7 @@ class SolicitacoesTeste {
     return {};
   }
 
-  @Put(':id/risco')
+  @Put(':id/corpo-teste')
   @PoliticaRota({ parametrosId: ['id'] })
   risco(@Body() corpo: { risco?: string }) {
     if (Object.getPrototypeOf(corpo) !== Object.prototype) return {};
@@ -173,7 +173,7 @@ describe('regressões da base HTTP', () => {
     'JSON %s legível e sem objeto dá 422 depois de conferir acesso',
     async (corpo) => {
       const resposta = await request(app.getHttpServer())
-        .put('/api/v1/solicitacoes/7/risco')
+        .put('/api/v1/solicitacoes/7/corpo-teste')
         .set('Origin', origem)
         .set('Cookie', sessao)
         .set('X-CSRF-Token', csrfToken)
@@ -193,7 +193,7 @@ describe('regressões da base HTTP', () => {
         .set('X-CSRF-Token', csrfToken);
     const campos = await autenticada(
       'put',
-      '/api/v1/solicitacoes/7/risco',
+      '/api/v1/solicitacoes/7/corpo-teste',
     ).expect(422);
     validarContrato('S10', campos);
     await autenticada('delete', '/api/v1/solicitacoes/7/sem-corpo').expect(

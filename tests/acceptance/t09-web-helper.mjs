@@ -15,10 +15,11 @@ export async function verificarJornadaWebT09(port, senha, endereco) {
   const baseURL = `http://127.0.0.1:${port}`;
   let passo = 'primeiro acesso';
   async function entrar(email) {
-    const page = await browser.newPage({
+    const contexto = await browser.newContext({
       baseURL,
       viewport: { width: 1280, height: 900 },
     });
+    const page = await contexto.newPage();
     page.setDefaultTimeout(15000);
     await page.goto('/entrar');
     await page.getByLabel('E-mail', { exact: true }).fill(email);
@@ -56,6 +57,57 @@ export async function verificarJornadaWebT09(port, senha, endereco) {
     ]);
     await aba.close();
     await ana.getByRole('link', { name: 'Análise', exact: true }).click();
+    passo = 'análise e tempo ativo';
+    await ana.getByRole('button', { name: 'Iniciar análise' }).click();
+    await expect(
+      ana.getByRole('button', { name: 'Pausar', exact: true }),
+    ).toBeVisible();
+    await ana.getByRole('button', { name: 'Pausar', exact: true }).click();
+    await expect(
+      ana.getByRole('button', { name: 'Retomar análise' }),
+    ).toBeVisible();
+    await ana.getByRole('button', { name: 'Retomar análise' }).click();
+    await expect(
+      ana.getByRole('button', { name: 'Pausar', exact: true }),
+    ).toBeVisible();
+    passo = 'fechar página não pausa';
+    let pausasAoFechar = 0;
+    const observarPausa = (requisicao) => {
+      if (
+        requisicao.method() === 'POST' &&
+        requisicao.url().endsWith('/analise/pausas')
+      )
+        pausasAoFechar++;
+    };
+    ana.context().on('request', observarPausa);
+    const outraAba = await ana.context().newPage();
+    await outraAba.goto(endereco);
+    await expect(
+      outraAba.getByRole('button', { name: 'Pausar', exact: true }),
+    ).toBeVisible();
+    await Promise.all([
+      outraAba.waitForEvent('close'),
+      outraAba.close({ runBeforeUnload: true }),
+    ]);
+    await ana.reload();
+    await expect(
+      ana.getByRole('button', { name: 'Pausar', exact: true }),
+    ).toBeVisible();
+    assert.equal(pausasAoFechar, 0);
+    ana.context().off('request', observarPausa);
+    passo = 'risco e conferência de renda';
+    await ana.getByLabel('Nível de risco').selectOption('MEDIO');
+    await ana.getByRole('button', { name: 'Salvar risco' }).click();
+    await expect(ana.getByText('Risco salvo.')).toBeVisible();
+    await ana.getByLabel('Renda mensal líquida comprovada').fill('3900');
+    await ana
+      .getByLabel('Justificativa')
+      .fill('Conferência fictícia divergente.');
+    await ana.getByRole('button', { name: 'Registrar conferência' }).click();
+    await expect(ana.getByText(/Ajuste a oferta na aba Decisão/)).toBeVisible();
+    await expect(
+      ana.getByRole('link', { name: 'Ir para a Decisão' }),
+    ).toBeVisible();
     passo = 'transferência';
     await ana.getByRole('button', { name: 'Transferir' }).click();
     const dialogo = ana.getByRole('dialog');
@@ -74,6 +126,12 @@ export async function verificarJornadaWebT09(port, senha, endereco) {
     await bruno.goto(endereco);
     await expect(
       bruno.getByRole('heading', { name: `Solicitação #${id}` }),
+    ).toBeVisible();
+    passo = 'retomada pelo novo responsável';
+    await expect(bruno.getByText(/Pausada desde/)).toBeVisible();
+    await bruno.getByRole('button', { name: 'Retomar análise' }).click();
+    await expect(
+      bruno.getByRole('button', { name: 'Pausar', exact: true }),
     ).toBeVisible();
   } catch (erro) {
     throw new Error(`Jornada real T09 falhou no passo: ${passo}.`, {

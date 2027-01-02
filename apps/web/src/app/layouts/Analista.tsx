@@ -27,6 +27,7 @@ export default function Analista({
         voltar={pathFor('fila')}
         resumo={pedido(id)}
         documentos={pathFor('documentos').replace(':id', id)}
+        decisao={pathFor('decisao').replace(':id', id)}
       />
     );
   return <h1>{title}</h1>;

@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Put,
   Query,
   Req,
   Res,
@@ -18,6 +19,7 @@ import { identificarAtor } from '../../../http/guarda-api';
 import { PoliticaRota } from '../../../http/politica-rota';
 import { AcessosPedido } from '../application/acessos';
 import { Acompanhamento } from '../application/acompanhamento';
+import { Analise } from '../application/analise';
 import { EnviarArquivo } from '../application/enviar-arquivo';
 import { ConsultarFila } from '../application/fila';
 import { RegistroSolicitacao } from '../application/registro';
@@ -45,6 +47,7 @@ export class SolicitacoesController {
     private readonly acessos: AcessosPedido,
     private readonly responsabilidade: Responsabilidade,
     private readonly fila: ConsultarFila,
+    private readonly analise: Analise,
   ) {}
 
   @Post('arquivos-temporarios')
@@ -154,6 +157,91 @@ export class SolicitacoesController {
     @Body() entrada: unknown,
   ) {
     return this.responsabilidade.transferir(ator(req).id, id, entrada);
+  }
+
+  @Post('solicitacoes/:id/analise/inicio')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @PoliticaRota({
+    acesso: 'analista',
+    operacao: 'S07',
+    parametrosId: ['id'],
+    validarCorpoNaOperacao: true,
+  })
+  iniciarAnalise(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() entrada: unknown,
+  ) {
+    return this.analise.iniciar(ator(req).id, id, entrada);
+  }
+
+  @Post('solicitacoes/:id/analise/pausas')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @PoliticaRota({
+    acesso: 'analista',
+    operacao: 'S08',
+    parametrosId: ['id'],
+    validarCorpoNaOperacao: true,
+  })
+  pausarAnalise(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() entrada: unknown,
+  ) {
+    return this.analise.pausar(ator(req).id, id, entrada);
+  }
+
+  @Post('solicitacoes/:id/analise/retomadas')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @PoliticaRota({
+    acesso: 'analista',
+    operacao: 'S09',
+    parametrosId: ['id'],
+    validarCorpoNaOperacao: true,
+  })
+  retomarAnalise(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() entrada: unknown,
+  ) {
+    return this.analise.retomar(ator(req).id, id, entrada);
+  }
+
+  @Put('solicitacoes/:id/risco')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @PoliticaRota({
+    acesso: 'analista',
+    operacao: 'S10',
+    parametrosId: ['id'],
+    validarCorpoNaOperacao: true,
+  })
+  classificarRisco(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() entrada: unknown,
+  ) {
+    return this.analise.classificarRisco(ator(req).id, id, entrada);
+  }
+
+  @Post('solicitacoes/:id/conferencias-renda')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @PoliticaRota({
+    acesso: 'analista',
+    operacao: 'S11',
+    parametrosId: ['id'],
+    validarCorpoNaOperacao: true,
+  })
+  conferirRenda(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() entrada: unknown,
+  ) {
+    return this.analise.conferirRenda(ator(req).id, id, entrada);
   }
 
   @Post('solicitacoes/:id/revelacoes')

@@ -34,8 +34,8 @@ const acoesTitular = {
 } as const satisfies Record<Status, readonly string[]>;
 
 const acoesResponsavel = {
-  SOLICITADA: ['transferir'],
-  EM_ANALISE: ['transferir'],
+  SOLICITADA: ['iniciar', 'transferir'],
+  EM_ANALISE: ['classificar', 'conferir', 'transferir'],
   PENDENTE_DOCUMENTACAO: ['transferir'],
   APROVADA: ['transferir'],
   REPROVADA: [],
@@ -47,8 +47,14 @@ export function acoesDoPedido(
   visao: Visao,
   status: Status,
   vencida: boolean,
+  intervalo?: { encerradoEm: string | null } | null,
 ): readonly string[] {
-  if (visao === 'RESPONSAVEL') return acoesResponsavel[status];
+  if (visao === 'RESPONSAVEL') {
+    const acoes = acoesResponsavel[status];
+    if (status === 'EM_ANALISE' && intervalo)
+      return [intervalo.encerradoEm === null ? 'pausar' : 'retomar', ...acoes];
+    return acoes;
+  }
   if (status === 'APROVADA' && vencida) return [];
   return acoesTitular[status];
 }

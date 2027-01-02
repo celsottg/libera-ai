@@ -688,7 +688,7 @@
     font-weight: 600;
   }
 
-  .campo :is(input, select) {
+  .campo :is(input, select, textarea) {
     width: 100%;
     min-width: 0;
     min-height: var(--spacing-toque);
@@ -701,8 +701,11 @@
     font-weight: 400;
   }
 
-  .campo :is(input, select)[aria-invalid='true'] {
+  .campo :is(input, select, textarea)[aria-invalid='true'] {
     border-color: var(--color-perigo);
+  }
+  .campo textarea {
+    resize: vertical;
   }
   .campo-ajuda {
     color: var(--color-texto-suave);
@@ -995,6 +998,22 @@
     flex-basis: 100%;
   }
 
+  .analise-formulario {
+    display: grid;
+    gap: var(--spacing-3);
+  }
+
+  .analise-conferencia > a.botao + .analise-formulario {
+    margin-block-start: var(--spacing-2);
+  }
+
+  .analise-link-decisao {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--spacing-toque);
+    text-decoration: underline;
+  }
+
   .analise-relogio {
     font-size: 44px;
     font-weight: 620;
@@ -1093,6 +1112,16 @@
       grid-template-rows: max-content max-content max-content minmax(0, 1fr);
       column-gap: var(--spacing-6);
       align-items: start;
+    }
+
+    .analise-tempo > .botao,
+    .analise-formulario > .botao,
+    .analise-conferencia > button.botao {
+      justify-self: end;
+    }
+
+    .analise-conferencia > a.botao {
+      justify-self: start;
     }
 
     .analise-tempo {
