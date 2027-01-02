@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -934,27 +934,9 @@ test('A2 A3 S11 com relógio recuado usa mesmo instante e não expõe dados no l
   assert.equal(linhas[0].invalidada_em.getTime(), horaPrimeira.getTime());
   assert.equal(linhas[1].conferida_em.getTime(), horaPrimeira.getTime());
   assert.equal(linhas[1].analista_id, '3');
-  const porta = new URL(container.adminUrl).port;
-  const linhasPodman = execFileSync(
-    'podman',
-    ['ps', '--format', '{{.ID}} {{.Ports}}'],
-    { encoding: 'utf8' },
-  )
-    .trim()
-    .split('\n');
-  const ids = linhasPodman
-    .filter((linha) => linha.includes(`:${porta}->`))
-    .map((linha) => linha.split(' ')[0]);
-  assert.equal(
-    ids.length,
-    1,
-    'identificar apenas o contêiner PostgreSQL deste teste',
-  );
-  const resultadoLogs = spawnSync('podman', ['logs', ids[0]], {
-    encoding: 'utf8',
-  });
-  assert.equal(resultadoLogs.status, 0);
-  const logs = resultadoLogs.stdout + resultadoLogs.stderr;
+  const fim = 'T10-FIM-DO-LOG';
+  await admin.query(`DO $$ BEGIN RAISE LOG '${fim}'; END $$`);
+  const logs = await container.logsAte(fim);
   assert.ok(!logs.includes(justificativa));
   assert.ok(!logs.includes(String(renda)));
 });
